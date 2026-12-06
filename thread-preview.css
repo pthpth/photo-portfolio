@@ -17,8 +17,6 @@
 }
 .sample-route { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .sample-route path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.sample-outline { stroke: #fff5df; stroke-width: 8; }
-.sample-strand { stroke: #63231e; stroke-width: 3.5; }
 .sample-photo {
   display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; position: absolute; z-index: 1; width: 35%; height: 54%;
   padding: 0; border: 0; background: none; cursor: default;
