@@ -22,7 +22,9 @@ const template = $("#photo-template");
 let annotations = {};
 let editing = false;
 let arranging = false;
-let dragged;
+let drag;
+let placementFrame = 0;
+let placementLayer = 0;
 let viewedIndex = 0;
 let viewerOpener;
 const viewer = $("#viewer");
@@ -54,8 +56,7 @@ const entries = window.d3.shuffle([...window.portfolioPhotos]).map((photo, index
   const image = button.querySelector("img");
   const caption = figure.querySelector("figcaption");
   const edit = figure.querySelector(".edit-photo");
-  const moves = figure.querySelector(".move-tools");
-  const entry = {photo, figure, button, edit, moves};
+  const entry = {photo, figure, button, edit, x: 0, y: 0};
   image.width = photo.width;
   image.height = photo.height;
   image.alt = photo.alt;
@@ -78,31 +79,25 @@ const entries = window.d3.shuffle([...window.portfolioPhotos]).map((photo, index
     showPhoto(entries.indexOf(entry));
     viewer.showModal();
   });
-  button.addEventListener("dragstart", event => {
-    if (!arranging) return event.preventDefault();
-    dragged = entry;
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", String(photo.id));
+  button.addEventListener("pointerdown", event => startPlacement(event, entry));
+  button.addEventListener("pointermove", event => {
+    if (drag?.pointer !== event.pointerId) return;
+    drag.clientX = event.clientX;
+    drag.clientY = event.clientY;
+    queuePlacement();
   });
-  button.addEventListener("dragend", () => { dragged = undefined; });
-  figure.addEventListener("dragover", event => {
-    if (dragged && dragged !== entry) {
-      event.preventDefault();
-      event.dataTransfer.dropEffect = "move";
-    }
-  });
-  figure.addEventListener("drop", event => {
-    if (!dragged || dragged === entry) return;
+  button.addEventListener("pointerup", event => endPlacement(event));
+  button.addEventListener("pointercancel", event => endPlacement(event));
+  button.addEventListener("lostpointercapture", event => endPlacement(event));
+  button.addEventListener("keydown", event => {
+    if (!arranging || !event.key.startsWith("Arrow")) return;
+    const step = event.shiftKey ? 32 : 8;
+    const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+    const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
     event.preventDefault();
-    movePhoto(dragged, entries.indexOf(entry));
-    dragged = undefined;
+    raisePhoto(entry);
+    positionPhoto(entry, entry.x + dx, entry.y + dy);
   });
-  for (const control of moves.querySelectorAll("button")) {
-    control.addEventListener("click", () => {
-      movePhoto(entry, entries.indexOf(entry) + Number(control.dataset.move));
-      (control.disabled ? moves.querySelector("button:not(:disabled)") : control)?.focus();
-    });
-  }
   edit.addEventListener("click", () => {
     active = entry;
     const details = detailsFor(photo);
@@ -114,47 +109,77 @@ const entries = window.d3.shuffle([...window.portfolioPhotos]).map((photo, index
   render(entry);
   return entry;
 });
-const initialOrder = [...entries];
-const rows = [];
 for (let i = 0; i < entries.length;) {
   const pair = i + 1 < entries.length && Math.random() < .65;
   const row = document.createElement("div");
   row.className = pair ? "photo-row paired" : "photo-row";
-  rows.push({row, count: pair ? 2 : 1});
   row.append(entries[i++].figure);
   if (pair) row.append(entries[i++].figure);
   gallery.append(row);
 }
 
-function updateArrangeControls() {
-  for (const [i, {button, moves}] of entries.entries()) {
-    button.draggable = arranging;
-    moves.hidden = !arranging;
-    moves.querySelector('[data-move="-1"]').disabled = i === 0;
-    moves.querySelector('[data-move="1"]').disabled = i === entries.length - 1;
-  }
-  $("#reset-order").disabled = entries.every((entry, i) => entry === initialOrder[i]);
+function raisePhoto(entry) {
+  entry.figure.style.zIndex = ++placementLayer;
 }
 
-function placePhotos() {
-  let index = 0;
-  for (const {row, count} of rows) {
-    const photos = entries.slice(index, index + count).map(entry => entry.figure);
-    if (photos.some((figure, i) => row.children[i] !== figure)) row.replaceChildren(...photos);
-    index += count;
-  }
-  updateArrangeControls();
+function positionPhoto(entry, x, y) {
+  const canvas = gallery.getBoundingClientRect();
+  const photo = entry.button.getBoundingClientRect();
+  const baseLeft = photo.left - entry.x;
+  const baseTop = photo.top - entry.y;
+  entry.x = Math.round(Math.max(canvas.left - baseLeft, Math.min(canvas.right - (baseLeft + photo.width), x)));
+  entry.y = Math.round(Math.max(canvas.top - baseTop, Math.min(canvas.bottom - (baseTop + photo.height), y)));
+  entry.figure.style.translate = entry.x + "px " + entry.y + "px";
+  $("#reset-layout").disabled = !entries.some(photo => photo.x || photo.y);
   queueThread();
-  measureThemes();
 }
 
-function movePhoto(entry, target) {
-  const from = entries.indexOf(entry);
-  if (target < 0 || target >= entries.length || target === from) return;
-  entries.splice(from, 1);
-  entries.splice(target, 0, entry);
-  placePhotos();
-  $("#arrange-status").textContent = "Moved photo to position " + (target + 1) + " of " + entries.length;
+function startPlacement(event, entry) {
+  if (!arranging || drag || !event.isPrimary || event.button !== 0) return;
+  event.preventDefault();
+  entry.button.focus({preventScroll: true});
+  entry.button.setPointerCapture(event.pointerId);
+  raisePhoto(entry);
+  entry.figure.classList.add("dragging");
+  const photo = entry.button.getBoundingClientRect();
+  const canvas = gallery.getBoundingClientRect();
+  drag = {
+    entry, pointer: event.pointerId, clientX: event.clientX, clientY: event.clientY,
+    originX: photo.left - canvas.left - entry.x, originY: photo.top - canvas.top - entry.y,
+    grabX: event.clientX - photo.left, grabY: event.clientY - photo.top,
+  };
+}
+
+function queuePlacement() {
+  if (!placementFrame) placementFrame = requestAnimationFrame(() => {
+    placementFrame = 0;
+    if (!drag) return;
+    const edge = 64;
+    const distance = drag.clientY < edge ? drag.clientY - edge
+      : Math.max(0, drag.clientY - (window.innerHeight - edge));
+    const before = window.scrollY;
+    if (distance) window.scrollBy({top: Math.max(-24, Math.min(24, distance / 3)), behavior: "instant"});
+    applyPlacement();
+    if (window.scrollY !== before) queuePlacement();
+  });
+}
+
+function applyPlacement() {
+  const canvas = gallery.getBoundingClientRect();
+  positionPhoto(drag.entry, drag.clientX - canvas.left - drag.grabX - drag.originX,
+    drag.clientY - canvas.top - drag.grabY - drag.originY);
+}
+
+function endPlacement(event) {
+  if (!drag || drag.pointer !== event.pointerId) return;
+  if (event.type === "pointerup") {
+    drag.clientX = event.clientX;
+    drag.clientY = event.clientY;
+    applyPlacement();
+  }
+  drag.entry.figure.classList.remove("dragging");
+  $("#arrange-status").textContent = "Placed " + drag.entry.photo.alt;
+  drag = undefined;
 }
 
 function showPhoto(index) {
@@ -182,18 +207,25 @@ viewer.addEventListener("close", () => viewerOpener?.focus({preventScroll: true}
 $("#arrange").addEventListener("click", event => {
   arranging = !arranging;
   event.currentTarget.setAttribute("aria-pressed", String(arranging));
-  event.currentTarget.textContent = arranging ? "Done rearranging" : "Rearrange photos";
-  $("#reset-order").hidden = !arranging;
+  event.currentTarget.textContent = arranging ? "Done moving" : "Move photos";
+  gallery.classList.toggle("arranging", arranging);
+  $("#reset-layout").hidden = !arranging;
   $("#arrange-help").hidden = !arranging;
-  updateArrangeControls();
+  $("#reset-layout").disabled = !entries.some(entry => entry.x || entry.y);
   queueThread();
-  measureThemes();
 });
-$("#reset-order").addEventListener("click", () => {
-  entries.splice(0, entries.length, ...initialOrder);
-  placePhotos();
+$("#reset-layout").addEventListener("click", () => {
+  for (const entry of entries) {
+    entry.x = 0;
+    entry.y = 0;
+    entry.figure.style.removeProperty("translate");
+    entry.figure.style.removeProperty("z-index");
+  }
+  placementLayer = 0;
+  $("#reset-layout").disabled = true;
+  queueThread();
   $("#arrange").focus();
-  $("#arrange-status").textContent = "Original photo order restored.";
+  $("#arrange-status").textContent = "Original layout restored.";
 });
 
 const thread = gallery.querySelector(".photo-thread path");
@@ -219,13 +251,20 @@ function drawThread() {
   for (let i = 1; i < boxes.length; i++) {
     const previous = boxes[i - 1];
     const next = boxes[i];
-    const sideBySide = previous.bottom > next.top && previous.right <= next.left;
+    const centerX = box => (box.left + box.right) / 2;
+    const centerY = box => (box.top + box.bottom) / 2;
+    const moved = entries[i - 1].x || entries[i - 1].y || entries[i].x || entries[i].y;
+    const dx = centerX(next) - centerX(previous);
+    const dy = centerY(next) - centerY(previous);
+    const sideBySide = moved
+      ? Math.abs(dx) / (previous.width + next.width) > Math.abs(dy) / (previous.height + next.height)
+      : previous.bottom > next.top && previous.right <= next.left;
     const start = sideBySide
-      ? {x: previous.right - bounds.left, y: (previous.top + previous.bottom) / 2 - bounds.top}
-      : {x: (previous.left + previous.right) / 2 - bounds.left, y: previous.bottom - bounds.top};
+      ? {x: (dx >= 0 ? previous.right : previous.left) - bounds.left, y: centerY(previous) - bounds.top}
+      : {x: centerX(previous) - bounds.left, y: (dy >= 0 ? previous.bottom : previous.top) - bounds.top};
     const end = sideBySide
-      ? {x: next.left - bounds.left, y: (next.top + next.bottom) / 2 - bounds.top}
-      : {x: (next.left + next.right) / 2 - bounds.left, y: next.top - bounds.top};
+      ? {x: (dx >= 0 ? next.left : next.right) - bounds.left, y: centerY(next) - bounds.top}
+      : {x: centerX(next) - bounds.left, y: (dy >= 0 ? next.top : next.bottom) - bounds.top};
     path.moveTo(start.x, start.y);
     stitchPhotos(path, start, end, sideBySide);
   }
@@ -255,9 +294,11 @@ let palette = "blocks";
 
 function themeForPhoto(photo, mode) {
   const swatches = (window.portfolioPalettes[photo.id] || ["#777"]).map(d3.hcl);
-  const color = swatches.find(swatch => swatch.c >= 14 && swatch.l > 16) || swatches[0];
+  const dominant = swatches[0];
+  const accent = swatches.reduce((best, swatch) => (swatch.c || 0) > (best.c || 0) ? swatch : best);
+  const color = dominant.c >= 23 && dominant.l >= 20 ? dominant : accent;
   const hue = Number.isFinite(color.h) ? (color.h + 180) % 360 : 0;
-  const strength = Math.min(1, (color.c || 0) / 32);
+  const strength = Math.min(1, (color.c || 0) / 25);
   return {
     paper: d3.hcl(hue, mode.paperChroma * strength, mode.paperLightness).formatHex(),
     grid: d3.hcl(hue, mode.gridChroma * strength, mode.gridLightness).formatHex(),
@@ -281,19 +322,19 @@ for (const button of document.querySelectorAll("[data-palette]")) {
 function measureThemes() {
   if (gallery.clientWidth) {
     const measured = [];
-    for (const {button, figure, photo} of entries) {
+    for (const {button, figure, photo, y: offsetY} of entries) {
       const box = button.getBoundingClientRect();
-      const y = window.scrollY + (box.top + box.bottom) / 2;
+      const y = window.scrollY + (box.top + box.bottom) / 2 - offsetY;
       const area = box.width * box.height;
       const row = figure.parentElement;
       const previous = measured.at(-1);
       // Photos side by side share a theme based on the larger image.
-      const paired = previous?.row === row && box.top + window.scrollY < previous.bottom;
+      const paired = previous?.row === row && box.top + window.scrollY - offsetY < previous.bottom;
       if (paired) {
         previous.y = (previous.y + y) / 2;
         if (area > previous.area) previous.themes = photoThemes.get(photo.id);
       } else {
-        measured.push({row, y, bottom: box.bottom + window.scrollY, area, themes: photoThemes.get(photo.id)});
+        measured.push({row, y, bottom: box.bottom + window.scrollY - offsetY, area, themes: photoThemes.get(photo.id)});
       }
     }
     themeStops = measured;
@@ -314,11 +355,11 @@ function queueTheme() {
       return;
     }
 
-    const focus = window.scrollY + window.innerHeight * .48;
+    const focus = window.scrollY + window.innerHeight * .5;
     const midpoint = (a, b) => (themeStops[a].y + themeStops[b].y) / 2;
     const index = Math.max(0, activeThemeIndex);
     // Keep small trackpad movements around a boundary from flipping the colors.
-    const buffer = activeThemeIndex < 0 ? 0 : 24;
+    const buffer = activeThemeIndex < 0 ? 0 : 12;
     let next = index;
     while (next < themeStops.length - 1 && focus > midpoint(next, next + 1) + buffer) next++;
     while (next > 0 && focus < midpoint(next - 1, next) - buffer) next--;
@@ -334,8 +375,18 @@ function queueTheme() {
 const themeObserver = new ResizeObserver(measureThemes);
 themeObserver.observe(gallery);
 for (const {figure} of entries) themeObserver.observe(figure);
-window.addEventListener("scroll", queueTheme, {passive:true});
-window.addEventListener("resize", measureThemes);
+window.addEventListener("scroll", () => {
+  queueTheme();
+  if (drag) queuePlacement();
+}, {passive:true});
+window.addEventListener("resize", () => {
+  if (gallery.clientWidth) {
+    for (const entry of entries) {
+      if (entry.x || entry.y) positionPhoto(entry, entry.x, entry.y);
+    }
+  }
+  measureThemes();
+});
 window.addEventListener("hashchange", measureThemes);
 measureThemes();
 

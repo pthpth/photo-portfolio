@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Selected photography by Parth Tulsyan.">
   <title>Parth Tulsyan — Photography</title>
-  <link rel="stylesheet" href="./style.css?v=gallery-2">
+  <link rel="stylesheet" href="./style.css?v=gallery-3">
   <script defer src="./photos.js"></script>
   <script defer src="./palettes.js"></script>
   <script defer src="./photo.js"></script>
   <script defer src="./vendor/d3.min.js"></script>
-  <script defer src="./app.js?v=gallery-2"></script>
+  <script defer src="./app.js?v=gallery-3"></script>
 </head>
 <body>
   <header class="masthead">
@@ -32,10 +32,10 @@
           <button type="button" data-palette="blocks" aria-pressed="true">Color Blocks</button>
           <button type="button" data-palette="dark" aria-pressed="false">Lights Down</button>
         </div>
-        <button id="arrange" type="button" aria-pressed="false">Rearrange photos</button>
-        <button id="reset-order" type="button" hidden>Reset order</button>
+        <button id="arrange" type="button" aria-pressed="false">Move photos</button>
+        <button id="reset-layout" type="button" hidden>Reset layout</button>
       </div>
-      <p id="arrange-help" hidden>Drag a photo onto another photo to move it there, or use the move buttons.</p>
+      <p id="arrange-help" hidden>Drag photos anywhere on the canvas. With a photo focused, use the arrow keys to move it.</p>
       <p id="arrange-status" class="visually-hidden" role="status"></p>
       <div class="photo-stream" id="gallery">
         <svg class="photo-thread" aria-hidden="true" focusable="false"><path/></svg>
@@ -58,10 +58,6 @@
   <template id="photo-template">
     <figure class="canvas">
       <button class="photo" type="button" aria-haspopup="dialog"><img alt=""></button>
-      <div class="move-tools" hidden>
-        <button type="button" data-move="-1">Move earlier</button>
-        <button type="button" data-move="1">Move later</button>
-      </div>
       <figcaption>
         <p class="caption-line"></p>
         <div class="place">
