@@ -76,10 +76,6 @@ dialog{width:min(430px,calc(100% - 2rem));border:1px solid var(--line);border-ra
 @property --grid-tint{syntax:"<color>";inherits:false;initial-value:#dedfdb}
 :root{
   background-color:var(--paper-tint,#f9f9f7);
-  background-image:
-    radial-gradient(ellipse 4px .65px at 16px 16px,var(--grid-tint) 85%,transparent 100%),
-    radial-gradient(ellipse .65px 4px at 16px 16px,var(--grid-tint) 85%,transparent 100%);
-  background-size:32px 32px;
   transition:--paper-tint 520ms ease-in-out,--grid-tint 520ms ease-in-out;
 }
 .editor-controls { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
@@ -118,3 +114,14 @@ dialog{width:min(430px,calc(100% - 2rem));border:1px solid var(--line);border-ra
 @media (min-width:980px) {
   .photo-row.expanded-row.paired .canvas:not(.expanded-photo) { margin-inline:auto; width:min(100%,50rem); left:auto; }
 }
+
+/* Scallop pattern by Steve Schoger, https://heropatterns.com/ (CC BY 4.0).
+   The supplied path is used as a mask so its color follows the gallery palette. */
+:root.gallery-canvas::before, .study-canvas.grid-scallop::before {
+  content:""; inset:0; pointer-events:none;
+  background-color:color-mix(in srgb,var(--grid-tint) 40%,var(--paper-tint));
+  mask:url("./scallops.svg") repeat 0 0 / 56px 28px;
+}
+:root.gallery-canvas::before { position:fixed; z-index:-1; }
+.study-canvas.grid-scallop { position:relative; isolation:isolate; }
+.study-canvas.grid-scallop::before { position:absolute; z-index:-1; }
