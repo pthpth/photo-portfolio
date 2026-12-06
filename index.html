@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Selected photography by Parth Tulsyan.">
+  <title>Parth Tulsyan — Photography</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./photos.js"></script>
+  <script defer src="./palettes.js"></script>
+  <script defer src="./photo.js"></script>
+  <script defer src="./vendor/d3.min.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="#photos">Parth Tulsyan <span>Photography</span></a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="#blog">Blog</a>
+      <a href="#photos" aria-current="page">Photos</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <button id="edit" aria-haspopup="dialog">Edit details</button>
+  </header>
+  <main>
+    <section class="page" id="photos" aria-label="Photos">
+      <div class="photo-stream" id="gallery">
+        <svg class="photo-thread" aria-hidden="true" focusable="false"><path/></svg>
+      </div>
+    </section>
+    <section class="page text-page" id="blog" aria-labelledby="blog-title" hidden>
+      <h1 id="blog-title">Blog</h1>
+      <p>No posts yet.</p>
+    </section>
+    <section class="page text-page" id="about" aria-labelledby="about-title" hidden>
+      <h1 id="about-title">About</h1>
+      <p>A photography portfolio by Parth Tulsyan.</p>
+    </section>
+    <section class="page text-page" id="contact" aria-labelledby="contact-title" hidden>
+      <h1 id="contact-title">Contact</h1>
+      <p>Contact details coming soon.</p>
+    </section>
+  </main>
+  <footer>© Parth Tulsyan</footer>
+  <template id="photo-template">
+    <figure class="canvas">
+      <button class="photo" type="button" aria-expanded="false"><img alt=""></button>
+      <figcaption>
+        <p class="caption-line"></p>
+        <div class="place">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          <span></span>
+        </div>
+        <button class="edit-photo" type="button" hidden>Edit this photo</button>
+      </figcaption>
+    </figure>
+  </template>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="form">
+      <h2 id="editor-title">Photo details</h2>
+      <p>Edits are saved in this browser.</p>
+      <label>One-line caption<input id="caption-input" maxlength="240"></label>
+      <label>Location<input id="location-input" maxlength="120"></label>
+      <div class="actions"><button type="button" id="cancel">Cancel</button><button type="submit">Save details</button></div>
+      <output id="status" aria-live="polite"></output>
+    </form>
+  </dialog>
+</body>
+</html>
