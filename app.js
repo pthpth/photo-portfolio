@@ -297,7 +297,7 @@ const paletteModes = {
 let palette = "blocks";
 
 function themeForPhoto(photo, mode) {
-  const swatches = (window.portfolioPalettes[photo.id] || ["#777"]).map(d3.hcl);
+  const swatches = (window.portfolioPalettes[photo.id] || ["#777"]).map(swatch => d3.hcl(swatch));
   const dominant = swatches[0];
   const accent = swatches.reduce((best, swatch) => (swatch.c || 0) > (best.c || 0) ? swatch : best);
   const color = dominant.c >= 23 && dominant.l >= 20 ? dominant : accent;
