@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Selected photography by pthpth.">
   <title>pthpth — Photography</title>
-  <link rel="stylesheet" href="./style.css?v=readable-1">
+  <link rel="stylesheet" href="./style.css?v=stitched-thread-1">
   <script defer src="./photos.js"></script>
   <script defer src="./palettes.js"></script>
   <script defer src="./photo.js"></script>
   <script defer src="./vendor/d3.min.js"></script>
   <script defer src="./canvas-theme.js"></script>
-  <script defer src="./app.js?v=bold-canvas-1"></script>
+  <script defer src="./app.js?v=stitched-thread-1"></script>
 </head>
 <body>
   <header class="masthead">
@@ -36,7 +36,11 @@
       <p id="arrange-help" hidden>Drag a photo to position it, or use the arrow keys with a photo selected.</p>
       <p id="arrange-status" class="visually-hidden" role="status"></p>
       <div class="photo-stream" id="gallery">
-        <svg class="photo-thread" aria-hidden="true" focusable="false"><path/></svg>
+        <svg class="photo-thread" aria-hidden="true" focusable="false">
+          <path class="thread-outline"/>
+          <path class="thread-strand"/>
+          <path class="thread-stitches"/>
+        </svg>
       </div>
     </section>
     <section class="page text-page" id="blog" aria-labelledby="blog-title" hidden>

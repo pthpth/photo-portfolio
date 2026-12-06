@@ -291,7 +291,9 @@ $("#reset-layout").addEventListener("click", () => {
   $("#arrange-status").textContent = "Original layout restored.";
 });
 
-const thread = gallery.querySelector(".photo-thread path");
+const thread = gallery.querySelector(".thread-strand");
+const threadOutline = gallery.querySelector(".thread-outline");
+const threadStitches = gallery.querySelector(".thread-stitches");
 let frame = 0;
 
 function stitchPhotos(path, start, end, horizontal) {
@@ -310,6 +312,7 @@ function drawThread() {
   if (!gallery.clientWidth || !window.d3) return;
   const bounds = gallery.getBoundingClientRect();
   const path = window.d3.path();
+  const stitches = window.d3.path();
   const boxes = entries.map(({button}) => button.getBoundingClientRect());
   for (let i = 1; i < boxes.length; i++) {
     const previous = boxes[i - 1];
@@ -330,8 +333,22 @@ function drawThread() {
       : {x: centerX(next) - bounds.left, y: (dy >= 0 ? next.top : next.bottom) - bounds.top};
     path.moveTo(start.x, start.y);
     stitchPhotos(path, start, end, sideBySide);
+
+    const sign = sideBySide ? (dx >= 0 ? 1 : -1) : (dy >= 0 ? 1 : -1);
+    const span = sideBySide ? end.x - start.x : end.y - start.y;
+    if (span * sign >= 28) {
+      for (const [point, direction] of [[start, sign], [end, -sign]]) {
+        const x = point.x + (sideBySide ? direction * 9 : 0);
+        const y = point.y + (sideBySide ? 0 : direction * 9);
+        stitches.moveTo(x - (sideBySide ? 0 : 3), y - (sideBySide ? 3 : 0));
+        stitches.lineTo(x + (sideBySide ? 0 : 3), y + (sideBySide ? 3 : 0));
+      }
+    }
   }
-  thread.setAttribute("d", path.toString());
+  const curve = path.toString();
+  threadOutline.setAttribute("d", curve);
+  thread.setAttribute("d", curve);
+  threadStitches.setAttribute("d", stitches.toString());
   if (zoomAnimations.length) queueThread();
 }
 
