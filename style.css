@@ -1,4 +1,4 @@
-:root{color-scheme:light;font:16px system-ui,sans-serif;color:#232523;--line:#d6d8d2;--soft:#5a605a;background-color:#f9f9f7;background-image:linear-gradient(#252d2410 1px,transparent 1px),linear-gradient(90deg,#252d2410 1px,transparent 1px);background-size:24px 24px}
+:root{color-scheme:light;font:16px system-ui,sans-serif;color:#232523;--line:#d6d8d2;--soft:#5a605a;background-size:24px 24px}
 *{box-sizing:border-box}body{margin:0}a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:5px;padding:.55rem .9rem;cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #626b55;outline-offset:4px}
 .masthead{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.25rem clamp(1rem,5vw,5rem);border-bottom:1px solid var(--line)}.masthead a{font-weight:650}.masthead span{font-weight:400;color:var(--soft);display:inline-block;margin-left:.5rem}.masthead button{font-size:.9rem;white-space:nowrap}
 main,footer{width:100%;margin:auto;padding-inline:clamp(10px,1.5vw,30px)}
@@ -50,5 +50,5 @@ dialog{width:min(430px,calc(100% - 2rem));border:1px solid var(--line);border-ra
   background-color:var(--paper-tint,#f9f9f7);
   background-image:linear-gradient(var(--grid-tint,#dedfdb) 1px,transparent 1px),
     linear-gradient(90deg,var(--grid-tint,#dedfdb) 1px,transparent 1px);
-  transition:--paper-tint 170ms ease-out,--grid-tint 170ms ease-out;
+  transition:--paper-tint 520ms ease-in-out,--grid-tint 520ms ease-in-out;
 }

@@ -133,23 +133,22 @@ for (const {figure} of entries) observer.observe(figure);
 queueThread();
 
 const paper = document.documentElement;
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const paletteById = window.portfolioPalettes;
 const d3 = window.d3;
 let themeStops = [];
 let themeFrame = 0;
-let lastTheme;
+let activeThemeIndex = -1;
 
 function themeForPhoto(photo) {
-  const [first, ...swatches] = paletteById[photo.id] || ["#777"];
-  const dominant = d3.hcl(first);
-  const accent = swatches.map(d3.hcl).sort((a, b) => b.c - a.c)[0];
-  const color = accent && accent.c > 23 && dominant.c < 14 ? accent : dominant;
+  const swatches = (window.portfolioPalettes[photo.id] || ["#777"]).map(d3.hcl);
+  const [dominant] = swatches;
+  const color = dominant.c >= 14
+    ? dominant
+    : swatches.find(swatch => swatch.c >= 18 && swatch.l >= 22 && swatch.l <= 82) || dominant;
   const hue = Number.isFinite(color.h) ? color.h : 0;
-  const chroma = Math.max(0, color.c || 0);
+  const chroma = color.c || 0;
   return {
-    paper: d3.hcl(hue, Math.min(21, chroma * .53), 89).formatHex(),
-    grid: d3.hcl(hue, Math.min(31, chroma * .72), 74).formatHex(),
+    paper: d3.hcl(hue, Math.min(17, chroma * .38), 92).formatHex(),
+    grid: d3.hcl(hue, Math.min(23, chroma * .52), 84).formatHex(),
   };
 }
 
@@ -157,21 +156,24 @@ const photoThemes = entries.map(({photo}) => themeForPhoto(photo));
 
 function measureThemes() {
   if (gallery.clientWidth) {
-    themeStops = entries.map(({button}, index) => {
+    const measured = [];
+    for (const [index, {button, figure}] of entries.entries()) {
       const box = button.getBoundingClientRect();
-      return { y: window.scrollY + (box.top + box.bottom) / 2, ...photoThemes[index] };
-    }).sort((a, b) => a.y - b.y);
-    // Photos with nearly the same center are viewed together on wide screens.
-    const combined = [];
-    for (const stop of themeStops) {
-      const previous = combined.at(-1);
-      if (previous && stop.y - previous.y < 72) {
-        previous.y = (previous.y + stop.y) / 2;
-        previous.paper = d3.interpolateLab(previous.paper, stop.paper)(.5);
-        previous.grid = d3.interpolateLab(previous.grid, stop.grid)(.5);
-      } else combined.push({...stop});
+      const y = window.scrollY + (box.top + box.bottom) / 2;
+      const area = box.width * box.height;
+      const row = figure.parentElement;
+      const previous = measured.at(-1);
+      // Photos side by side share a theme based on the larger image.
+      const paired = previous?.row === row && box.top + window.scrollY < previous.bottom;
+      if (paired) {
+        previous.y = (previous.y + y) / 2;
+        if (area > previous.area) previous.theme = photoThemes[index];
+      } else {
+        measured.push({row, y, bottom: box.bottom + window.scrollY, area, theme: photoThemes[index]});
+      }
     }
-    themeStops = combined;
+    themeStops = measured;
+    activeThemeIndex = -1;
   }
   queueTheme();
 }
@@ -180,23 +182,26 @@ function queueTheme() {
   if (themeFrame) return;
   themeFrame = requestAnimationFrame(() => {
     themeFrame = 0;
-    let next = { paper: "#f9f9f7", grid: "#dedfdb" };
-    if (!$("#photos").hidden && themeStops.length) {
-      const target = window.scrollY + window.innerHeight * .46;
-      const upper = themeStops.findIndex(stop => stop.y > target);
-      const a = themeStops[upper < 0 ? themeStops.length - 1 : Math.max(0, upper - 1)];
-      const b = themeStops[upper < 0 ? themeStops.length - 1 : upper];
-      const progress = a === b ? 0 : (target - a.y) / (b.y - a.y);
-      const t = reducedMotion.matches ? Number(progress >= .5) : d3.easeCubicInOut(progress);
-      next = {
-        paper: d3.rgb(d3.interpolateLab(a.paper, b.paper)(t)).formatHex(),
-        grid: d3.rgb(d3.interpolateLab(a.grid, b.grid)(t)).formatHex(),
-      };
+    if ($("#photos").hidden || !themeStops.length) {
+      activeThemeIndex = -1;
+      paper.style.removeProperty("--paper-tint");
+      paper.style.removeProperty("--grid-tint");
+      return;
     }
-    if (next.paper === lastTheme?.paper && next.grid === lastTheme?.grid) return;
-    lastTheme = next;
-    paper.style.setProperty("--paper-tint", next.paper);
-    paper.style.setProperty("--grid-tint", next.grid);
+
+    const focus = window.scrollY + window.innerHeight * .48;
+    const midpoint = (a, b) => (themeStops[a].y + themeStops[b].y) / 2;
+    const index = Math.max(0, activeThemeIndex);
+    // Keep small trackpad movements around a boundary from flipping the colors.
+    const buffer = activeThemeIndex < 0 ? 0 : 24;
+    let next = index;
+    while (next < themeStops.length - 1 && focus > midpoint(next, next + 1) + buffer) next++;
+    while (next > 0 && focus < midpoint(next - 1, next) - buffer) next--;
+    if (next === activeThemeIndex) return;
+    activeThemeIndex = next;
+    const theme = themeStops[next].theme;
+    paper.style.setProperty("--paper-tint", theme.paper);
+    paper.style.setProperty("--grid-tint", theme.grid);
   });
 }
 
@@ -206,7 +211,6 @@ for (const {figure} of entries) themeObserver.observe(figure);
 window.addEventListener("scroll", queueTheme, {passive:true});
 window.addEventListener("resize", measureThemes);
 window.addEventListener("hashchange", measureThemes);
-reducedMotion.addEventListener("change", queueTheme);
 measureThemes();
 
 $("#edit").removeAttribute("aria-haspopup");
