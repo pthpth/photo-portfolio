@@ -61,7 +61,11 @@ contact.stage.addEventListener("keydown", event => {
 const elastic = studies.get("elastic");
 const echo = studies.get("echo");
 const echoes = echo.photos.map(() => svgElement("path", "sample-echo"));
-echo.route.append(...echoes);
+const echoOverlay = svgElement("svg", "sample-route sample-echo-route");
+echoOverlay.setAttribute("viewBox", "0 0 560 310");
+echoOverlay.setAttribute("aria-hidden", "true");
+echoOverlay.append(...echoes);
+echo.stage.append(echoOverlay);
 let lightFrame = 0;
 let springFrame = 0;
 

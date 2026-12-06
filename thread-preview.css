@@ -15,12 +15,12 @@
   mask: url("./scallops.svg") repeat 0 0 / 56px 28px;
   background: color-mix(in srgb, var(--grid-tint) 40%, var(--paper-tint));
 }
-.sample-route { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.sample-route path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.sample-outline { stroke: #fff5df; stroke-width: 6; }
-.sample-strand { stroke: #87382e; stroke-width: 3; }
+.sample-route { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.sample-route path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sample-outline { stroke: #fff5df; stroke-width: 8; }
+.sample-strand { stroke: #63231e; stroke-width: 3.5; }
 .sample-photo {
-  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; position: absolute; width: 35%; height: 54%;
+  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; position: absolute; z-index: 1; width: 35%; height: 54%;
   padding: 0; border: 0; background: none; cursor: default;
 }
 .sample-photo img { display: block; max-width: 100%; max-height: 100%; min-height: 0; border-radius: .2rem; box-shadow: 0 8px 20px #15181550; }
@@ -29,11 +29,12 @@
 [data-style="elastic"] .sample-second { cursor: grab; touch-action: none; user-select: none; }
 [data-style="elastic"] .sample-second:active { cursor: grabbing; }
 [data-style="echo"] .sample-photo { cursor: pointer; }
+.sample-echo-route { z-index: 2; }
 .sample-echo { stroke: #fff5df; stroke-width: 3.5; opacity: 0; transition: opacity .2s ease; }
 .sample-echo.is-visible { opacity: 1; }
 .sample-halo { fill: #ffaf5a; opacity: .72; filter: blur(5px); }
 .sample-flare { fill: #fff6d2; }
-.contact-node { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: .15rem .45rem; cursor: pointer; }
+.contact-node { position: absolute; z-index: 2; left: 50%; top: 50%; translate: -50% -50%; padding: .15rem .45rem; cursor: pointer; }
 .thread-sheet {
   position: absolute; z-index: 2; top: 52%; left: 50%; translate: -50% 0;
   display: flex; gap: .4rem; padding: .5rem; border-radius: .4rem; background: #24211c;
