@@ -10,13 +10,26 @@ h1{font:400 clamp(1.6rem,3vw,2.8rem)/1.2 Georgia,serif;letter-spacing:-.045em;ma
 .photo-row:last-child .canvas:last-child{margin-bottom:0}
 @media(min-width:980px){
   .photo-row.paired{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:clamp(2.5rem,7vw,8rem);margin:0 auto clamp(3.25rem,8.25vw,7.5rem)}
-  .photo-row.paired .canvas{width:100%;left:auto;margin:0;gap:clamp(.8rem,1.7vw,1.7rem);grid-template-columns:minmax(0,1fr) clamp(6.5rem,11vw,10rem)}
-  .photo-row.paired .canvas:first-child{grid-template-columns:clamp(6.5rem,11vw,10rem) minmax(0,1fr);transform:translateY(-.9rem)}
-  .photo-row.paired .canvas:last-child{transform:translateY(.9rem)}
-  .photo-row.paired .canvas:first-child .photo{grid-column:2;grid-row:1;max-width:var(--photo-width);justify-self:end}
-  .photo-row.paired .canvas:first-child figcaption{grid-column:1;grid-row:1}
-  .photo-row.paired .canvas:last-child .photo{grid-column:1;grid-row:1;max-width:var(--photo-width)}
-  .photo-row.paired .canvas:last-child figcaption{grid-column:2;grid-row:1}
+  .photo-row.paired:not(.expanded-row) .canvas{
+    --caption-width:clamp(6.5rem,11vw,10rem);
+    --caption-gap:clamp(.8rem,1.7vw,1.7rem);
+    --paired-photo-width:min(var(--photo-width),calc(100% - var(--caption-width) - var(--caption-gap)));
+    width:100%;left:auto;margin:0;gap:var(--caption-gap);
+    grid-template-columns:var(--paired-photo-width) minmax(0,1fr)
+  }
+  .photo-row.paired:not(.expanded-row) .canvas:first-child{
+    grid-template-columns:minmax(0,1fr) var(--paired-photo-width);transform:translateY(-.9rem)
+  }
+  .photo-row.paired:not(.expanded-row) .canvas:last-child{transform:translateY(.9rem)}
+  .photo-row.paired:not(.expanded-row) .photo{grid-column:1;grid-row:1}
+  .photo-row.paired:not(.expanded-row) figcaption{
+    grid-column:2;grid-row:1;width:min(100%,var(--caption-width));justify-self:start
+  }
+  .photo-row.paired:not(.expanded-row) .canvas:first-child .photo{grid-column:2}
+  .photo-row.paired:not(.expanded-row) .canvas:first-child figcaption{
+    grid-column:1;justify-self:end;text-align:right
+  }
+  .photo-row.paired:not(.expanded-row) .canvas:first-child .place{justify-content:flex-end}
   .photo-row.paired figcaption p{font-size:clamp(1rem,1.4vw,1.35rem)}
 }
 @media(min-width:641px){
@@ -81,5 +94,5 @@ dialog{width:min(430px,calc(100% - 2rem));border:1px solid var(--line);border-ra
   grid-column:1; grid-row:2; display:block !important; opacity:1; visibility:visible; transform:none;
 }
 @media (min-width:980px) {
-  .photo-row.expanded-row .canvas:not(.expanded-photo) { margin-inline:auto; width:min(75%,50rem); }
+  .photo-row.expanded-row.paired .canvas:not(.expanded-photo) { margin-inline:auto; width:min(100%,50rem); left:auto; }
 }
