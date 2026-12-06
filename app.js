@@ -9,7 +9,7 @@ function showCurrentPage() {
     if (link.hash === "#" + current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  $("#edit").hidden = current !== "photos";
+  $(".editor-controls").hidden = current !== "photos";
 }
 
 window.addEventListener("hashchange", showCurrentPage);
@@ -262,17 +262,20 @@ gallery.addEventListener("keydown", event => {
   if (event.key === "Escape" && expanded) toggleExpanded(expanded);
 });
 
-$("#arrange").addEventListener("click", event => {
-  arranging = !arranging;
+function setArranging(enabled) {
+  arranging = enabled;
   if (arranging && expanded) toggleExpanded(expanded);
-  event.currentTarget.setAttribute("aria-pressed", String(arranging));
-  event.currentTarget.textContent = arranging ? "Done moving" : "Move photos";
+  const control = $("#arrange");
+  control.setAttribute("aria-pressed", String(arranging));
+  control.textContent = arranging ? "Done arranging" : "Arrange";
   gallery.classList.toggle("arranging", arranging);
   $("#reset-layout").hidden = !arranging;
   $("#arrange-help").hidden = !arranging;
   $("#reset-layout").disabled = !entries.some(entry => entry.x || entry.y);
   queueThread();
-});
+}
+
+$("#arrange").addEventListener("click", () => setArranging(!arranging));
 $("#reset-layout").addEventListener("click", () => {
   for (const entry of entries) {
     entry.x = 0;
@@ -345,14 +348,7 @@ const d3 = window.d3;
 let themeFrame = 0;
 let activeThemeIndex = -1;
 
-const paletteModes = {
-  paper: {paperLightness: 92, gridLightness: 82, paperChroma: 16, gridChroma: 22},
-  blocks: {paperLightness: 82, gridLightness: 68, paperChroma: 34, gridChroma: 43},
-  dark: {paperLightness: 27, gridLightness: 43, paperChroma: 19, gridChroma: 27},
-};
-let palette = "blocks";
-
-function themeForPhoto(photo, mode) {
+function themeForPhoto(photo) {
   const swatches = (window.portfolioPalettes[photo.id] || ["#777"]).map(swatch => d3.hcl(swatch));
   const dominant = swatches[0];
   const accent = swatches.reduce((best, swatch) => (swatch.c || 0) > (best.c || 0) ? swatch : best);
@@ -360,24 +356,12 @@ function themeForPhoto(photo, mode) {
   const hue = Number.isFinite(color.h) ? (color.h + 180) % 360 : 0;
   const strength = Math.min(1, (color.c || 0) / 25);
   return {
-    paper: d3.hcl(hue, mode.paperChroma * strength, mode.paperLightness).formatHex(),
-    grid: d3.hcl(hue, mode.gridChroma * strength, mode.gridLightness).formatHex(),
+    paper: d3.hcl(hue, 34 * strength, 82).formatHex(),
+    grid: d3.hcl(hue, 43 * strength, 68).formatHex(),
   };
 }
 
-const photoThemes = new Map(entries.map(({photo}) => [photo.id, Object.fromEntries(
-  Object.entries(paletteModes).map(([name, mode]) => [name, themeForPhoto(photo, mode)])
-)]));
-for (const button of document.querySelectorAll("[data-palette]")) {
-  button.addEventListener("click", () => {
-    palette = button.dataset.palette;
-    for (const option of document.querySelectorAll("[data-palette]")) {
-      option.setAttribute("aria-pressed", String(option === button));
-    }
-    activeThemeIndex = -1;
-    queueTheme();
-  });
-}
+const photoThemes = new Map(entries.map(({photo}) => [photo.id, themeForPhoto(photo)]));
 
 function measureThemes() {
   activeThemeIndex = -1;
@@ -391,7 +375,6 @@ function queueTheme() {
     if (zoomAnimations.length) return;
     if ($("#photos").hidden || !gallery.clientWidth) {
       activeThemeIndex = -1;
-      paper.classList.remove("dark-canvas");
       paper.style.removeProperty("--paper-tint");
       paper.style.removeProperty("--grid-tint");
       return;
@@ -413,8 +396,7 @@ function queueTheme() {
     }
     if (next === activeThemeIndex) return;
     activeThemeIndex = next;
-    const theme = photoThemes.get(entries[next].photo.id)[palette];
-    paper.classList.toggle("dark-canvas", palette === "dark");
+    const theme = photoThemes.get(entries[next].photo.id);
     paper.style.setProperty("--paper-tint", theme.paper);
     paper.style.setProperty("--grid-tint", theme.grid);
   });
@@ -438,10 +420,11 @@ window.addEventListener("resize", () => {
 window.addEventListener("hashchange", measureThemes);
 measureThemes();
 
-$("#edit").removeAttribute("aria-haspopup");
 $("#edit").setAttribute("aria-pressed", "false");
 $("#edit").addEventListener("click", (event) => {
   editing = !editing;
+  $("#placement-tools").hidden = !editing;
+  if (!editing && arranging) setArranging(false);
   gallery.classList.toggle("editing", editing);
   event.currentTarget.setAttribute("aria-pressed", String(editing));
   event.currentTarget.textContent = editing ? "Done editing" : "Edit details";

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Selected photography by Parth Tulsyan.">
   <title>Parth Tulsyan — Photography</title>
-  <link rel="stylesheet" href="./style.css?v=gallery-8">
+  <link rel="stylesheet" href="./style.css?v=gallery-9">
   <script defer src="./photos.js"></script>
   <script defer src="./palettes.js"></script>
   <script defer src="./photo.js"></script>
   <script defer src="./vendor/d3.min.js"></script>
-  <script defer src="./app.js?v=gallery-7"></script>
+  <script defer src="./app.js?v=gallery-9"></script>
 </head>
 <body>
   <header class="masthead">
@@ -22,21 +22,17 @@
       <a href="#contact">Contact</a>
       <a href="https://github.com/pthpth/photo-portfolio/issues/new?title=Portfolio%20feedback" title="Open a public GitHub feedback conversation">Feedback</a>
     </nav>
-    <button id="edit" aria-haspopup="dialog">Edit details</button>
+    <div class="editor-controls">
+      <button id="edit" type="button">Edit details</button>
+      <div id="placement-tools" hidden>
+        <button id="arrange" type="button" aria-pressed="false">Arrange</button>
+        <button id="reset-layout" type="button" hidden>Reset layout</button>
+      </div>
+    </div>
   </header>
   <main>
     <section class="page" id="photos" aria-label="Photos">
-      <div class="gallery-tools">
-        <div class="palette-options" role="group" aria-label="Gallery color">
-          <span>Canvas</span>
-          <button type="button" data-palette="paper" aria-pressed="false">Colored Paper</button>
-          <button type="button" data-palette="blocks" aria-pressed="true">Color Blocks</button>
-          <button type="button" data-palette="dark" aria-pressed="false">Lights Down</button>
-        </div>
-        <button id="arrange" type="button" aria-pressed="false">Move photos</button>
-        <button id="reset-layout" type="button" hidden>Reset layout</button>
-      </div>
-      <p id="arrange-help" hidden>Drag photos anywhere on the canvas. With a photo focused, use the arrow keys to move it.</p>
+      <p id="arrange-help" hidden>Drag a photo to position it, or use the arrow keys with a photo selected.</p>
       <p id="arrange-status" class="visually-hidden" role="status"></p>
       <div class="photo-stream" id="gallery">
         <svg class="photo-thread" aria-hidden="true" focusable="false"><path/></svg>
