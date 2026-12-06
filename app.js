@@ -21,8 +21,8 @@ const gallery = $("#gallery");
 const template = $("#photo-template");
 let annotations = {};
 let editing = false;
-let arranging = false;
 let drag;
+let suppressDragClick;
 let cordTug;
 let placementFrame = 0;
 let placementLayer = 0;
@@ -75,22 +75,36 @@ const entries = window.d3.shuffle([...window.portfolioPhotos]).map((photo, index
   button.setAttribute("aria-describedby", caption.id);
   button.setAttribute("aria-label", "Enlarge photo: " + photo.alt);
   image.draggable = false;
-  button.addEventListener("click", () => {
-    if (arranging) return;
+  button.addEventListener("click", event => {
+    if (event.detail && suppressDragClick === entry) {
+      suppressDragClick = undefined;
+      return;
+    }
     toggleExpanded(entry);
   });
   button.addEventListener("pointerdown", event => startPlacement(event, entry));
   button.addEventListener("pointermove", event => {
     if (drag?.pointer !== event.pointerId) return;
+    if (!drag.moving) {
+      if (Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) < 6) return;
+      drag.moving = true;
+      cordTug = undefined;
+      button.setPointerCapture(event.pointerId);
+      raisePhoto(entry);
+      entry.figure.classList.add("dragging");
+    }
     drag.clientX = event.clientX;
     drag.clientY = event.clientY;
     queuePlacement();
   });
   button.addEventListener("pointerup", event => endPlacement(event));
+  button.addEventListener("pointerleave", () => {
+    if (drag?.entry === entry && !drag.moving) drag = undefined;
+  });
   button.addEventListener("pointercancel", event => endPlacement(event));
   button.addEventListener("lostpointercapture", event => endPlacement(event));
   button.addEventListener("keydown", event => {
-    if (!arranging || !event.key.startsWith("Arrow")) return;
+    if (entry === expanded || zoomAnimations.length || !event.key.startsWith("Arrow")) return;
     const step = event.shiftKey ? 32 : 8;
     const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
     const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
@@ -131,18 +145,13 @@ function positionPhoto(entry, x, y) {
   entry.y = Math.round(Math.max(canvas.top - baseTop, Math.min(canvas.bottom - (baseTop + photo.height), y)));
   entry.figure.style.setProperty("--placed-x", entry.x + "px");
   entry.figure.style.setProperty("--placed-y", entry.y + "px");
-  $("#reset-layout").disabled = !entries.some(photo => photo.x || photo.y);
+  $("#reset-layout").hidden = !entries.some(photo => photo.x || photo.y);
   queueThread();
 }
 
 function startPlacement(event, entry) {
-  if (!arranging || drag || !event.isPrimary || event.button !== 0) return;
-  cordTug = undefined;
-  event.preventDefault();
-  entry.button.focus({preventScroll: true});
-  entry.button.setPointerCapture(event.pointerId);
-  raisePhoto(entry);
-  entry.figure.classList.add("dragging");
+  if (drag || entry === expanded || zoomAnimations.length || !event.isPrimary || event.button !== 0) return;
+  suppressDragClick = undefined;
   const photo = entry.button.getBoundingClientRect();
   const canvas = gallery.getBoundingClientRect();
   drag = {
@@ -156,7 +165,7 @@ function startPlacement(event, entry) {
 function queuePlacement() {
   if (!placementFrame) placementFrame = requestAnimationFrame(() => {
     placementFrame = 0;
-    if (!drag) return;
+    if (!drag?.moving) return;
     const edge = 64;
     const distance = drag.clientY < edge ? drag.clientY - edge
       : Math.max(0, drag.clientY - (window.innerHeight - edge));
@@ -175,7 +184,12 @@ function applyPlacement() {
 
 function endPlacement(event) {
   if (!drag || drag.pointer !== event.pointerId) return;
+  if (!drag.moving) {
+    drag = undefined;
+    return;
+  }
   if (event.type === "pointerup") {
+    suppressDragClick = drag.entry;
     drag.clientX = event.clientX;
     drag.clientY = event.clientY;
     applyPlacement();
@@ -271,21 +285,6 @@ gallery.addEventListener("keydown", event => {
   if (event.key === "Escape" && expanded) toggleExpanded(expanded);
 });
 
-function setArranging(enabled) {
-  arranging = enabled;
-  if (!arranging) cordTug = undefined;
-  if (arranging && expanded) toggleExpanded(expanded);
-  const control = $("#arrange");
-  control.setAttribute("aria-pressed", String(arranging));
-  control.textContent = arranging ? "Done arranging" : "Arrange";
-  gallery.classList.toggle("arranging", arranging);
-  $("#reset-layout").hidden = !arranging;
-  $("#arrange-help").hidden = !arranging;
-  $("#reset-layout").disabled = !entries.some(entry => entry.x || entry.y);
-  queueThread();
-}
-
-$("#arrange").addEventListener("click", () => setArranging(!arranging));
 $("#reset-layout").addEventListener("click", () => {
   cordTug = undefined;
   for (const entry of entries) {
@@ -296,9 +295,9 @@ $("#reset-layout").addEventListener("click", () => {
     entry.figure.style.removeProperty("z-index");
   }
   placementLayer = 0;
-  $("#reset-layout").disabled = true;
+  $("#reset-layout").hidden = true;
   queueThread();
-  $("#arrange").focus();
+  $(".wordmark").focus({preventScroll: true});
   $("#arrange-status").textContent = "Original layout restored.";
 });
 
@@ -428,7 +427,7 @@ themeObserver.observe(gallery);
 for (const {figure} of entries) themeObserver.observe(figure);
 window.addEventListener("scroll", () => {
   queueTheme();
-  if (drag) queuePlacement();
+  if (drag?.moving) queuePlacement();
 }, {passive:true});
 window.addEventListener("resize", () => {
   if (gallery.clientWidth) {
@@ -444,8 +443,6 @@ measureThemes();
 $("#edit").setAttribute("aria-pressed", "false");
 $("#edit").addEventListener("click", (event) => {
   editing = !editing;
-  $("#placement-tools").hidden = !editing;
-  if (!editing && arranging) setArranging(false);
   gallery.classList.toggle("editing", editing);
   event.currentTarget.setAttribute("aria-pressed", String(editing));
   event.currentTarget.textContent = editing ? "Done editing" : "Edit details";

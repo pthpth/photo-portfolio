@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Selected photography by pthpth.">
   <title>pthpth — Photography</title>
-  <link rel="stylesheet" href="./style.css?v=caption-room-1">
+  <link rel="stylesheet" href="./style.css?v=direct-drag-1">
   <script defer src="./photos.js"></script>
   <script defer src="./palettes.js"></script>
   <script defer src="./photo.js"></script>
   <script defer src="./vendor/d3.min.js"></script>
   <script defer src="./canvas-theme.js"></script>
-  <script defer src="./app.js?v=tug-cord-1"></script>
+  <script defer src="./app.js?v=direct-drag-1"></script>
 </head>
 <body>
   <header class="masthead">
@@ -25,15 +25,11 @@
     </nav>
     <div class="editor-controls">
       <button id="edit" type="button">Edit details</button>
-      <div id="placement-tools" hidden>
-        <button id="arrange" type="button" aria-pressed="false">Arrange</button>
-        <button id="reset-layout" type="button" hidden>Reset layout</button>
-      </div>
+      <button id="reset-layout" type="button" hidden>Reset layout</button>
     </div>
   </header>
   <main>
     <section class="page" id="photos" aria-label="Photos">
-      <p id="arrange-help" hidden>Drag a photo to position it, or use the arrow keys with a photo selected.</p>
       <p id="arrange-status" class="visually-hidden" role="status"></p>
       <div class="photo-stream" id="gallery">
         <svg class="photo-thread" aria-hidden="true" focusable="false">
