@@ -6,10 +6,10 @@ h1{font:400 clamp(1.6rem,3vw,2.8rem)/1.2 Georgia,serif;letter-spacing:-.045em;ma
 .photo-stream{position:relative;isolation:isolate;padding-block:clamp(1.1rem,4vw,4rem);max-width:91rem;margin-inline:auto}
 .photo-thread{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
 .photo-thread path{fill:none;stroke:#9e3329;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.95}
-.canvas{display:grid;grid-template-columns:minmax(0,min(60vw,var(--photo-width))) minmax(10rem,17rem);align-items:center;justify-content:center;gap:clamp(1.15rem,3vw,3rem);margin:0 auto clamp(3rem,9vw,8rem)}
+.canvas{display:grid;grid-template-columns:minmax(0,min(60vw,var(--photo-width))) minmax(10rem,17rem);align-items:center;justify-content:center;gap:clamp(1.15rem,3vw,3rem);margin:0 auto clamp(2.5rem,7.5vw,6.5rem)}
 .photo-row:last-child .canvas:last-child{margin-bottom:0}
 @media(min-width:980px){
-  .photo-row.paired{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:clamp(2.8rem,8vw,9rem);margin:0 auto clamp(4rem,10vw,9rem)}
+  .photo-row.paired{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:clamp(2.5rem,7vw,8rem);margin:0 auto clamp(3.25rem,8.25vw,7.5rem)}
   .photo-row.paired .canvas{width:100%;left:auto;margin:0;gap:clamp(.8rem,1.7vw,1.7rem);grid-template-columns:minmax(0,1fr) clamp(6.5rem,11vw,10rem)}
   .photo-row.paired .canvas:first-child{grid-template-columns:clamp(6.5rem,11vw,10rem) minmax(0,1fr);transform:translateY(-.9rem)}
   .photo-row.paired .canvas:last-child{transform:translateY(.9rem)}
