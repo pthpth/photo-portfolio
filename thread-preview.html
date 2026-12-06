@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Thread studies · pthpth</title>
+  <link rel="stylesheet" href="./style.css?v=stitched-thread-1">
+  <link rel="stylesheet" href="./thread-preview.css">
+  <script defer src="./photos.js"></script>
+  <script defer src="./palettes.js"></script>
+  <script defer src="./vendor/d3.min.js"></script>
+  <script defer src="./canvas-theme.js"></script>
+  <script defer src="./thread-preview.js"></script>
+</head>
+<body>
+<main class="thread-studies">
+  <header class="study-heading">
+    <a href="./#photos">← Back to photos</a>
+    <h1>Thread studies</h1>
+    <p>Try four ways to connect the same two photographs.</p>
+    <div class="study-tools" role="group" aria-label="Photo pair">
+      <button type="button" data-pair="0" aria-pressed="true">Harbor &amp; neon</button>
+      <button type="button" data-pair="1" aria-pressed="false">Koi &amp; lanterns</button>
+    </div>
+  </header>
+  <div class="thread-studies-grid">
+    <section class="thread-study" data-style="light" aria-labelledby="light-title">
+      <div class="thread-demo"></div>
+      <div class="study-notes">
+        <h2 id="light-title">Light leak</h2>
+        <p>Watch a warm glow travel from one photo to the next.</p>
+        <div class="study-tools">
+          <button type="button" id="play-leak">Play light leak</button>
+          <label class="study-scrub">Scrub <input id="scrub-leak" type="range" min="0" max="100" value="50"></label>
+        </div>
+      </div>
+    </section>
+    <section class="thread-study" data-style="contact" aria-labelledby="contact-title">
+      <div class="thread-demo"></div>
+      <div class="study-notes">
+        <h2 id="contact-title">Contact sheet</h2>
+        <p>Open the connector and tap a frame to jump to that photo.</p>
+        <div class="study-tools"><button type="button" id="show-sheet" aria-expanded="false" aria-controls="thread-sheet">Open contact sheet</button></div>
+      </div>
+    </section>
+    <section class="thread-study" data-style="elastic" aria-labelledby="elastic-title">
+      <div class="thread-demo"></div>
+      <div class="study-notes">
+        <h2 id="elastic-title">Elastic cord</h2>
+        <p>Drag the right photo and release it, or give the cord a tug.</p>
+        <div class="study-tools"><button type="button" id="tug-cord">Tug the cord</button></div>
+      </div>
+    </section>
+    <section class="thread-study" data-style="echo" aria-labelledby="echo-title">
+      <div class="thread-demo"></div>
+      <div class="study-notes">
+        <h2 id="echo-title">Photo edge echo</h2>
+        <p>Hover, focus, or tap a photo to trace its corner.</p>
+      </div>
+    </section>
+  </div>
+</main>
+<template id="thread-sample">
+  <svg class="sample-route" viewBox="0 0 560 310" aria-hidden="true">
+    <path class="sample-outline"></path>
+    <path class="sample-strand"></path>
+  </svg>
+  <button type="button" class="sample-photo sample-first"><img alt=""></button>
+  <button type="button" class="sample-photo sample-second"><img alt=""></button>
+</template>
+</body>
+</html>
