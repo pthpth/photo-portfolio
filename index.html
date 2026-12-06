@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Selected photography by Parth Tulsyan.">
   <title>Parth Tulsyan — Photography</title>
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=gallery-2">
   <script defer src="./photos.js"></script>
   <script defer src="./palettes.js"></script>
   <script defer src="./photo.js"></script>
   <script defer src="./vendor/d3.min.js"></script>
-  <script defer src="./app.js"></script>
+  <script defer src="./app.js?v=gallery-2"></script>
 </head>
 <body>
   <header class="masthead">
@@ -25,6 +25,18 @@
   </header>
   <main>
     <section class="page" id="photos" aria-label="Photos">
+      <div class="gallery-tools">
+        <div class="palette-options" role="group" aria-label="Gallery color">
+          <span>Canvas</span>
+          <button type="button" data-palette="paper" aria-pressed="false">Colored Paper</button>
+          <button type="button" data-palette="blocks" aria-pressed="true">Color Blocks</button>
+          <button type="button" data-palette="dark" aria-pressed="false">Lights Down</button>
+        </div>
+        <button id="arrange" type="button" aria-pressed="false">Rearrange photos</button>
+        <button id="reset-order" type="button" hidden>Reset order</button>
+      </div>
+      <p id="arrange-help" hidden>Drag a photo onto another photo to move it there, or use the move buttons.</p>
+      <p id="arrange-status" class="visually-hidden" role="status"></p>
       <div class="photo-stream" id="gallery">
         <svg class="photo-thread" aria-hidden="true" focusable="false"><path/></svg>
       </div>
@@ -45,7 +57,11 @@
   <footer>© Parth Tulsyan</footer>
   <template id="photo-template">
     <figure class="canvas">
-      <button class="photo" type="button" aria-expanded="false"><img alt=""></button>
+      <button class="photo" type="button" aria-haspopup="dialog"><img alt=""></button>
+      <div class="move-tools" hidden>
+        <button type="button" data-move="-1">Move earlier</button>
+        <button type="button" data-move="1">Move later</button>
+      </div>
       <figcaption>
         <p class="caption-line"></p>
         <div class="place">
@@ -56,6 +72,22 @@
       </figcaption>
     </figure>
   </template>
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-bar">
+      <p id="viewer-title">Photo preview</p>
+      <button type="button" id="close-viewer" autofocus aria-label="Close photo">Close</button>
+    </div>
+    <img id="viewer-image" alt="">
+    <div class="viewer-footer">
+      <button type="button" id="previous-photo" aria-label="Previous photo">←</button>
+      <div class="viewer-details">
+        <p id="viewer-caption"></p>
+        <p id="viewer-location"></p>
+        <p id="viewer-count" aria-live="polite"></p>
+      </div>
+      <button type="button" id="next-photo" aria-label="Next photo">→</button>
+    </div>
+  </dialog>
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="form">
       <h2 id="editor-title">Photo details</h2>

@@ -21,6 +21,11 @@ const gallery = $("#gallery");
 const template = $("#photo-template");
 let annotations = {};
 let editing = false;
+let arranging = false;
+let dragged;
+let viewedIndex = 0;
+let viewerOpener;
+const viewer = $("#viewer");
 let active;
 try {
   const harbor = JSON.parse(localStorage.getItem("parth-portfolio-harbor-v1"));
@@ -49,7 +54,8 @@ const entries = window.d3.shuffle([...window.portfolioPhotos]).map((photo, index
   const image = button.querySelector("img");
   const caption = figure.querySelector("figcaption");
   const edit = figure.querySelector(".edit-photo");
-  const entry = {photo, figure, button, edit};
+  const moves = figure.querySelector(".move-tools");
+  const entry = {photo, figure, button, edit, moves};
   image.width = photo.width;
   image.height = photo.height;
   image.alt = photo.alt;
@@ -62,12 +68,41 @@ const entries = window.d3.shuffle([...window.portfolioPhotos]).map((photo, index
   figure.style.setProperty("--photo-offset", ((variation / 4294967296 * 2 - 1) * 7).toFixed(3) + "vw");
   figure.classList.toggle("caption-left", variation % 7 < 3);
   caption.id = "details-" + photo.id;
-  button.setAttribute("aria-controls", caption.id);
-  button.setAttribute("aria-label", "Photo details: " + photo.alt);
+  button.setAttribute("aria-controls", "viewer");
+  button.setAttribute("aria-describedby", caption.id);
+  button.setAttribute("aria-label", "Open photo: " + photo.alt);
+  image.draggable = false;
   button.addEventListener("click", () => {
-    const expanded = figure.classList.toggle("revealed");
-    button.setAttribute("aria-expanded", String(expanded));
+    if (arranging) return;
+    viewerOpener = button;
+    showPhoto(entries.indexOf(entry));
+    viewer.showModal();
   });
+  button.addEventListener("dragstart", event => {
+    if (!arranging) return event.preventDefault();
+    dragged = entry;
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", String(photo.id));
+  });
+  button.addEventListener("dragend", () => { dragged = undefined; });
+  figure.addEventListener("dragover", event => {
+    if (dragged && dragged !== entry) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+    }
+  });
+  figure.addEventListener("drop", event => {
+    if (!dragged || dragged === entry) return;
+    event.preventDefault();
+    movePhoto(dragged, entries.indexOf(entry));
+    dragged = undefined;
+  });
+  for (const control of moves.querySelectorAll("button")) {
+    control.addEventListener("click", () => {
+      movePhoto(entry, entries.indexOf(entry) + Number(control.dataset.move));
+      (control.disabled ? moves.querySelector("button:not(:disabled)") : control)?.focus();
+    });
+  }
   edit.addEventListener("click", () => {
     active = entry;
     const details = detailsFor(photo);
@@ -79,14 +114,87 @@ const entries = window.d3.shuffle([...window.portfolioPhotos]).map((photo, index
   render(entry);
   return entry;
 });
+const initialOrder = [...entries];
+const rows = [];
 for (let i = 0; i < entries.length;) {
   const pair = i + 1 < entries.length && Math.random() < .65;
   const row = document.createElement("div");
   row.className = pair ? "photo-row paired" : "photo-row";
+  rows.push({row, count: pair ? 2 : 1});
   row.append(entries[i++].figure);
   if (pair) row.append(entries[i++].figure);
   gallery.append(row);
 }
+
+function updateArrangeControls() {
+  for (const [i, {button, moves}] of entries.entries()) {
+    button.draggable = arranging;
+    moves.hidden = !arranging;
+    moves.querySelector('[data-move="-1"]').disabled = i === 0;
+    moves.querySelector('[data-move="1"]').disabled = i === entries.length - 1;
+  }
+  $("#reset-order").disabled = entries.every((entry, i) => entry === initialOrder[i]);
+}
+
+function placePhotos() {
+  let index = 0;
+  for (const {row, count} of rows) {
+    const photos = entries.slice(index, index + count).map(entry => entry.figure);
+    if (photos.some((figure, i) => row.children[i] !== figure)) row.replaceChildren(...photos);
+    index += count;
+  }
+  updateArrangeControls();
+  queueThread();
+  measureThemes();
+}
+
+function movePhoto(entry, target) {
+  const from = entries.indexOf(entry);
+  if (target < 0 || target >= entries.length || target === from) return;
+  entries.splice(from, 1);
+  entries.splice(target, 0, entry);
+  placePhotos();
+  $("#arrange-status").textContent = "Moved photo to position " + (target + 1) + " of " + entries.length;
+}
+
+function showPhoto(index) {
+  viewedIndex = (index + entries.length) % entries.length;
+  const {photo} = entries[viewedIndex];
+  const details = detailsFor(photo);
+  const image = $("#viewer-image");
+  image.src = photo.file;
+  image.alt = photo.alt;
+  $("#viewer-caption").textContent = details.caption;
+  $("#viewer-location").textContent = details.location ? "Location · " + details.location : "";
+  $("#viewer-count").textContent = (viewedIndex + 1) + " of " + entries.length;
+}
+
+$("#close-viewer").addEventListener("click", () => viewer.close());
+$("#previous-photo").addEventListener("click", () => showPhoto(viewedIndex - 1));
+$("#next-photo").addEventListener("click", () => showPhoto(viewedIndex + 1));
+viewer.addEventListener("click", event => { if (event.target === viewer) viewer.close(); });
+viewer.addEventListener("keydown", event => {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  showPhoto(viewedIndex + (event.key === "ArrowLeft" ? -1 : 1));
+});
+viewer.addEventListener("close", () => viewerOpener?.focus({preventScroll: true}));
+$("#arrange").addEventListener("click", event => {
+  arranging = !arranging;
+  event.currentTarget.setAttribute("aria-pressed", String(arranging));
+  event.currentTarget.textContent = arranging ? "Done rearranging" : "Rearrange photos";
+  $("#reset-order").hidden = !arranging;
+  $("#arrange-help").hidden = !arranging;
+  updateArrangeControls();
+  queueThread();
+  measureThemes();
+});
+$("#reset-order").addEventListener("click", () => {
+  entries.splice(0, entries.length, ...initialOrder);
+  placePhotos();
+  $("#arrange").focus();
+  $("#arrange-status").textContent = "Original photo order restored.";
+});
 
 const thread = gallery.querySelector(".photo-thread path");
 let frame = 0;
@@ -138,26 +246,42 @@ let themeStops = [];
 let themeFrame = 0;
 let activeThemeIndex = -1;
 
-function themeForPhoto(photo) {
+const paletteModes = {
+  paper: {paperLightness: 92, gridLightness: 82, paperChroma: 16, gridChroma: 22},
+  blocks: {paperLightness: 82, gridLightness: 68, paperChroma: 34, gridChroma: 43},
+  dark: {paperLightness: 27, gridLightness: 43, paperChroma: 19, gridChroma: 27},
+};
+let palette = "blocks";
+
+function themeForPhoto(photo, mode) {
   const swatches = (window.portfolioPalettes[photo.id] || ["#777"]).map(d3.hcl);
-  const [dominant] = swatches;
-  const color = dominant.c >= 14
-    ? dominant
-    : swatches.find(swatch => swatch.c >= 18 && swatch.l >= 22 && swatch.l <= 82) || dominant;
-  const hue = Number.isFinite(color.h) ? color.h : 0;
-  const chroma = color.c || 0;
+  const color = swatches.find(swatch => swatch.c >= 14 && swatch.l > 16) || swatches[0];
+  const hue = Number.isFinite(color.h) ? (color.h + 180) % 360 : 0;
+  const strength = Math.min(1, (color.c || 0) / 32);
   return {
-    paper: d3.hcl(hue, Math.min(17, chroma * .38), 92).formatHex(),
-    grid: d3.hcl(hue, Math.min(23, chroma * .52), 84).formatHex(),
+    paper: d3.hcl(hue, mode.paperChroma * strength, mode.paperLightness).formatHex(),
+    grid: d3.hcl(hue, mode.gridChroma * strength, mode.gridLightness).formatHex(),
   };
 }
 
-const photoThemes = entries.map(({photo}) => themeForPhoto(photo));
+const photoThemes = new Map(entries.map(({photo}) => [photo.id, Object.fromEntries(
+  Object.entries(paletteModes).map(([name, mode]) => [name, themeForPhoto(photo, mode)])
+)]));
+for (const button of document.querySelectorAll("[data-palette]")) {
+  button.addEventListener("click", () => {
+    palette = button.dataset.palette;
+    for (const option of document.querySelectorAll("[data-palette]")) {
+      option.setAttribute("aria-pressed", String(option === button));
+    }
+    activeThemeIndex = -1;
+    queueTheme();
+  });
+}
 
 function measureThemes() {
   if (gallery.clientWidth) {
     const measured = [];
-    for (const [index, {button, figure}] of entries.entries()) {
+    for (const {button, figure, photo} of entries) {
       const box = button.getBoundingClientRect();
       const y = window.scrollY + (box.top + box.bottom) / 2;
       const area = box.width * box.height;
@@ -167,9 +291,9 @@ function measureThemes() {
       const paired = previous?.row === row && box.top + window.scrollY < previous.bottom;
       if (paired) {
         previous.y = (previous.y + y) / 2;
-        if (area > previous.area) previous.theme = photoThemes[index];
+        if (area > previous.area) previous.themes = photoThemes.get(photo.id);
       } else {
-        measured.push({row, y, bottom: box.bottom + window.scrollY, area, theme: photoThemes[index]});
+        measured.push({row, y, bottom: box.bottom + window.scrollY, area, themes: photoThemes.get(photo.id)});
       }
     }
     themeStops = measured;
@@ -184,6 +308,7 @@ function queueTheme() {
     themeFrame = 0;
     if ($("#photos").hidden || !themeStops.length) {
       activeThemeIndex = -1;
+      paper.classList.remove("dark-canvas");
       paper.style.removeProperty("--paper-tint");
       paper.style.removeProperty("--grid-tint");
       return;
@@ -199,7 +324,8 @@ function queueTheme() {
     while (next > 0 && focus < midpoint(next - 1, next) - buffer) next--;
     if (next === activeThemeIndex) return;
     activeThemeIndex = next;
-    const theme = themeStops[next].theme;
+    const theme = themeStops[next].themes[palette];
+    paper.classList.toggle("dark-canvas", palette === "dark");
     paper.style.setProperty("--paper-tint", theme.paper);
     paper.style.setProperty("--grid-tint", theme.grid);
   });
@@ -238,6 +364,5 @@ $("#form").addEventListener("submit", (event) => {
   annotations = next;
   render(active);
   active.figure.classList.add("revealed");
-  active.button.setAttribute("aria-expanded", "true");
   editor.close();
 });
