@@ -23,6 +23,7 @@ let annotations = {};
 let editing = false;
 let arranging = false;
 let drag;
+let cordTug;
 let placementFrame = 0;
 let placementLayer = 0;
 let expanded;
@@ -136,6 +137,7 @@ function positionPhoto(entry, x, y) {
 
 function startPlacement(event, entry) {
   if (!arranging || drag || !event.isPrimary || event.button !== 0) return;
+  cordTug = undefined;
   event.preventDefault();
   entry.button.focus({preventScroll: true});
   entry.button.setPointerCapture(event.pointerId);
@@ -147,6 +149,7 @@ function startPlacement(event, entry) {
     entry, pointer: event.pointerId, clientX: event.clientX, clientY: event.clientY,
     originX: photo.left - canvas.left - entry.x, originY: photo.top - canvas.top - entry.y,
     grabX: event.clientX - photo.left, grabY: event.clientY - photo.top,
+    startX: entry.x, startY: entry.y,
   };
 }
 
@@ -176,6 +179,12 @@ function endPlacement(event) {
     drag.clientX = event.clientX;
     drag.clientY = event.clientY;
     applyPlacement();
+    const {entry, startX, startY} = drag;
+    const distance = Math.hypot(entry.x - startX, entry.y - startY);
+    if (distance >= 8 && !reducedMotion.matches) {
+      cordTug = {entry, amplitude: Math.min(22, distance * .22), start: performance.now()};
+      queueThread();
+    }
   }
   drag.entry.figure.classList.remove("dragging");
   $("#arrange-status").textContent = "Placed " + drag.entry.photo.alt;
@@ -264,6 +273,7 @@ gallery.addEventListener("keydown", event => {
 
 function setArranging(enabled) {
   arranging = enabled;
+  if (!arranging) cordTug = undefined;
   if (arranging && expanded) toggleExpanded(expanded);
   const control = $("#arrange");
   control.setAttribute("aria-pressed", String(arranging));
@@ -277,6 +287,7 @@ function setArranging(enabled) {
 
 $("#arrange").addEventListener("click", () => setArranging(!arranging));
 $("#reset-layout").addEventListener("click", () => {
+  cordTug = undefined;
   for (const entry of entries) {
     entry.x = 0;
     entry.y = 0;
@@ -296,23 +307,28 @@ const threadOutline = gallery.querySelector(".thread-outline");
 const threadStitches = gallery.querySelector(".thread-stitches");
 let frame = 0;
 
-function stitchPhotos(path, start, end, horizontal) {
-  // Monotone control points keep the thread inside the span of the two anchors.
+function stitchPhotos(path, start, end, horizontal, bend) {
+  // Deflect the middle of the cord while keeping both ends attached.
   if (horizontal) {
     const middleX = (start.x + end.x) / 2;
-    path.bezierCurveTo(middleX, start.y, middleX, end.y, end.x, end.y);
+    path.bezierCurveTo(middleX, start.y + bend, middleX, end.y + bend, end.x, end.y);
   } else {
     const middleY = (start.y + end.y) / 2;
-    path.bezierCurveTo(start.x, middleY, end.x, middleY, end.x, end.y);
+    path.bezierCurveTo(start.x + bend, middleY, end.x + bend, middleY, end.x, end.y);
   }
 }
 
-function drawThread() {
+function drawThread(now) {
   frame = 0;
   if (!gallery.clientWidth || !window.d3) return;
   const bounds = gallery.getBoundingClientRect();
   const path = window.d3.path();
   const stitches = window.d3.path();
+  const elapsed = cordTug ? Math.max(0, now - cordTug.start) : 0;
+  if (elapsed >= 420 || reducedMotion.matches) cordTug = undefined;
+  const deflection = cordTug
+    ? cordTug.amplitude * Math.exp(-elapsed / 95) * Math.sin(elapsed / 34)
+    : 0;
   const boxes = entries.map(({button}) => button.getBoundingClientRect());
   for (let i = 1; i < boxes.length; i++) {
     const previous = boxes[i - 1];
@@ -332,7 +348,8 @@ function drawThread() {
       ? {x: (dx >= 0 ? next.left : next.right) - bounds.left, y: centerY(next) - bounds.top}
       : {x: centerX(next) - bounds.left, y: (dy >= 0 ? next.top : next.bottom) - bounds.top};
     path.moveTo(start.x, start.y);
-    stitchPhotos(path, start, end, sideBySide);
+    const connectsTug = cordTug && (entries[i - 1] === cordTug.entry || entries[i] === cordTug.entry);
+    stitchPhotos(path, start, end, sideBySide, connectsTug ? deflection : 0);
 
     const sign = sideBySide ? (dx >= 0 ? 1 : -1) : (dy >= 0 ? 1 : -1);
     const span = sideBySide ? end.x - start.x : end.y - start.y;
@@ -349,7 +366,7 @@ function drawThread() {
   threadOutline.setAttribute("d", curve);
   thread.setAttribute("d", curve);
   threadStitches.setAttribute("d", stitches.toString());
-  if (zoomAnimations.length) queueThread();
+  if (zoomAnimations.length || cordTug) queueThread();
 }
 
 function queueThread() {
