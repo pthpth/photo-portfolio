@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Grid studies · Parth Tulsyan</title>
+  <link rel="stylesheet" href="./style.css?v=bold-canvas-1">
+  <script defer src="./photos.js"></script>
+  <script defer src="./palettes.js"></script>
+  <script defer src="./vendor/d3.min.js"></script>
+  <script defer src="./canvas-theme.js"></script>
+  <script defer src="./grid-preview.js"></script>
+  <style>
+    :root { background:#f6f4ef; }
+    .studies-page { max-width:76rem; margin:auto; padding:clamp(1rem,4vw,4rem); }
+    .studies-page header { margin-block:1rem 1.5rem; }
+    .studies-page header a { text-decoration:underline; }
+    .study-scenes { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem; }
+    .study-scenes button[aria-pressed="true"] { background:#151815; color:white; }
+    .grid-studies { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:1rem; }
+    .study { margin:0; overflow:hidden; border:1px solid #a9aca2; border-radius:.5rem; }
+    .study-canvas { display:grid; place-items:center; height:clamp(13rem,36vw,25rem); background-color:var(--paper-tint,#f6f4ef); background-size:32px 32px; transition:--paper-tint 520ms ease-in-out,--grid-tint 520ms ease-in-out; }
+    .study-canvas img { display:block; width:auto; height:auto; max-width:78%; max-height:80%; border-radius:3px; box-shadow:0 8px 24px #15181555; }
+    .study-label { display:block; opacity:1; visibility:visible; transform:none; padding:.6rem .85rem; background:#fffdf8; }
+    .study-label strong { font-family:var(--display-font); font-weight:400; }
+    .grid-cross { background-image:radial-gradient(ellipse 4px .65px at 16px 16px,var(--grid-tint) 85%,transparent 100%),radial-gradient(ellipse .65px 4px at 16px 16px,var(--grid-tint) 85%,transparent 100%); }
+    .grid-dot { background-image:radial-gradient(circle at 16px 16px,var(--grid-tint) 1.1px,transparent 1.7px); }
+    .grid-diamond { background-image:repeating-linear-gradient(45deg,transparent 0 22px,var(--grid-tint) 22px 23px),repeating-linear-gradient(-45deg,transparent 0 22px,var(--grid-tint) 22px 23px); background-size:auto; }
+  </style>
+</head>
+<body>
+  <main class="studies-page">
+    <header>
+      <a href="./#photos">← Back to photos</a>
+      <h1>Grid studies</h1>
+      <p>Switch photos to compare each grid on the same background.</p>
+      <div class="study-scenes" role="group" aria-label="Sample photo">
+        <button type="button" data-photo="1261" aria-pressed="true">Harbor</button>
+        <button type="button" data-photo="335" aria-pressed="false">Koi pond</button>
+        <button type="button" data-photo="558" aria-pressed="false">Night festival</button>
+        <button type="button" data-photo="222" aria-pressed="false">Neon street</button>
+      </div>
+    </header>
+    <section class="grid-studies" aria-label="Grid patterns">
+      <figure class="study"><div class="study-canvas grid-cross"><img alt=""></div><figcaption class="study-label"><strong>Crosshair</strong> · Small registration marks</figcaption></figure>
+      <figure class="study"><div class="study-canvas grid-dot"><img alt=""></div><figcaption class="study-label"><strong>Dot matrix</strong> · Evenly spaced pinpoints</figcaption></figure>
+      <figure class="study"><div class="study-canvas grid-diamond"><img alt=""></div><figcaption class="study-label"><strong>Diamond lattice</strong> · Diagonal lines</figcaption></figure>
+      <figure class="study"><div class="study-canvas"><img alt=""></div><figcaption class="study-label"><strong>Plain canvas</strong> · Solid color</figcaption></figure>
+    </section>
+  </main>
+</body>
+</html>

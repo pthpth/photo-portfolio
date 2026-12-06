@@ -348,25 +348,7 @@ const d3 = window.d3;
 let themeFrame = 0;
 let activeThemeIndex = -1;
 
-function themeForPhoto(photo) {
-  const swatches = (window.portfolioPalettes[photo.id] || ["#777"]).map(swatch => d3.hcl(swatch));
-  const dominant = swatches[0];
-  const accent = swatches.reduce((best, swatch) => (swatch.c || 0) > (best.c || 0) ? swatch : best);
-  const color = dominant.c >= 23 && dominant.l >= 20 ? dominant : accent;
-  const hue = (Number.isFinite(color.h) ? color.h + 180 : 255) % 360;
-  const strength = Math.max(.62, Math.min(1, (color.c || 0) / 25));
-  function inGamut(chroma, lightness) {
-    let swatch = d3.hcl(hue, chroma, lightness);
-    while (!swatch.displayable() && swatch.c > 1) swatch.c *= .97;
-    return swatch.formatHex();
-  }
-  return {
-    paper: inGamut(66 * strength, 80),
-    grid: inGamut(68 * strength, 63),
-  };
-}
-
-const photoThemes = new Map(entries.map(({photo}) => [photo.id, themeForPhoto(photo)]));
+const photoThemes = new Map(entries.map(({photo}) => [photo.id, window.themeForPhoto(photo)]));
 
 function measureThemes() {
   activeThemeIndex = -1;
