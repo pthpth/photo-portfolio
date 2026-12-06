@@ -25,9 +25,7 @@ let arranging = false;
 let drag;
 let placementFrame = 0;
 let placementLayer = 0;
-let viewedIndex = 0;
-let viewerOpener;
-const viewer = $("#viewer");
+let expanded;
 let active;
 try {
   const harbor = JSON.parse(localStorage.getItem("parth-portfolio-harbor-v1"));
@@ -69,15 +67,13 @@ const entries = window.d3.shuffle([...window.portfolioPhotos]).map((photo, index
   figure.style.setProperty("--photo-offset", ((variation / 4294967296 * 2 - 1) * 7).toFixed(3) + "vw");
   figure.classList.toggle("caption-left", variation % 7 < 3);
   caption.id = "details-" + photo.id;
-  button.setAttribute("aria-controls", "viewer");
+  button.setAttribute("aria-controls", caption.id);
   button.setAttribute("aria-describedby", caption.id);
-  button.setAttribute("aria-label", "Open photo: " + photo.alt);
+  button.setAttribute("aria-label", "Enlarge photo: " + photo.alt);
   image.draggable = false;
   button.addEventListener("click", () => {
     if (arranging) return;
-    viewerOpener = button;
-    showPhoto(entries.indexOf(entry));
-    viewer.showModal();
+    toggleExpanded(entry);
   });
   button.addEventListener("pointerdown", event => startPlacement(event, entry));
   button.addEventListener("pointermove", event => {
@@ -182,30 +178,39 @@ function endPlacement(event) {
   drag = undefined;
 }
 
-function showPhoto(index) {
-  viewedIndex = (index + entries.length) % entries.length;
-  const {photo} = entries[viewedIndex];
-  const details = detailsFor(photo);
-  const image = $("#viewer-image");
-  image.src = photo.file;
-  image.alt = photo.alt;
-  $("#viewer-caption").textContent = details.caption;
-  $("#viewer-location").textContent = details.location ? "Location · " + details.location : "";
-  $("#viewer-count").textContent = (viewedIndex + 1) + " of " + entries.length;
+function toggleExpanded(entry) {
+  const previous = expanded;
+  const next = previous === entry ? undefined : entry;
+  const anchor = entry || previous;
+  if (!anchor) return;
+  const top = anchor.button.getBoundingClientRect().top;
+  if (previous) {
+    previous.figure.classList.remove("expanded-photo");
+    previous.figure.parentElement.classList.remove("expanded-row");
+    previous.button.setAttribute("aria-expanded", "false");
+    previous.button.setAttribute("aria-label", "Enlarge photo: " + previous.photo.alt);
+  }
+  expanded = next;
+  if (expanded) {
+    expanded.figure.classList.add("expanded-photo");
+    expanded.figure.parentElement.classList.add("expanded-row");
+    expanded.button.setAttribute("aria-expanded", "true");
+    expanded.button.setAttribute("aria-label", "Collapse photo: " + expanded.photo.alt);
+  }
+  // Keep the clicked image near the same place in the viewport after reflow.
+  const newTop = anchor.button.getBoundingClientRect().top;
+  window.scrollBy({top: newTop - Math.max(16, top), behavior: "instant"});
+  queueThread();
+  measureThemes();
 }
 
-$("#close-viewer").addEventListener("click", () => viewer.close());
-$("#previous-photo").addEventListener("click", () => showPhoto(viewedIndex - 1));
-$("#next-photo").addEventListener("click", () => showPhoto(viewedIndex + 1));
-viewer.addEventListener("click", event => { if (event.target === viewer) viewer.close(); });
-viewer.addEventListener("keydown", event => {
-  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-  event.preventDefault();
-  showPhoto(viewedIndex + (event.key === "ArrowLeft" ? -1 : 1));
+gallery.addEventListener("keydown", event => {
+  if (event.key === "Escape" && expanded) toggleExpanded(expanded);
 });
-viewer.addEventListener("close", () => viewerOpener?.focus({preventScroll: true}));
+
 $("#arrange").addEventListener("click", event => {
   arranging = !arranging;
+  if (arranging && expanded) toggleExpanded(expanded);
   event.currentTarget.setAttribute("aria-pressed", String(arranging));
   event.currentTarget.textContent = arranging ? "Done moving" : "Move photos";
   gallery.classList.toggle("arranging", arranging);
@@ -281,7 +286,6 @@ queueThread();
 
 const paper = document.documentElement;
 const d3 = window.d3;
-let themeStops = [];
 let themeFrame = 0;
 let activeThemeIndex = -1;
 
@@ -320,26 +324,7 @@ for (const button of document.querySelectorAll("[data-palette]")) {
 }
 
 function measureThemes() {
-  if (gallery.clientWidth) {
-    const measured = [];
-    for (const {button, figure, photo, y: offsetY} of entries) {
-      const box = button.getBoundingClientRect();
-      const y = window.scrollY + (box.top + box.bottom) / 2 - offsetY;
-      const area = box.width * box.height;
-      const row = figure.parentElement;
-      const previous = measured.at(-1);
-      // Photos side by side share a theme based on the larger image.
-      const paired = previous?.row === row && box.top + window.scrollY - offsetY < previous.bottom;
-      if (paired) {
-        previous.y = (previous.y + y) / 2;
-        if (area > previous.area) previous.themes = photoThemes.get(photo.id);
-      } else {
-        measured.push({row, y, bottom: box.bottom + window.scrollY - offsetY, area, themes: photoThemes.get(photo.id)});
-      }
-    }
-    themeStops = measured;
-    activeThemeIndex = -1;
-  }
+  activeThemeIndex = -1;
   queueTheme();
 }
 
@@ -347,7 +332,7 @@ function queueTheme() {
   if (themeFrame) return;
   themeFrame = requestAnimationFrame(() => {
     themeFrame = 0;
-    if ($("#photos").hidden || !themeStops.length) {
+    if ($("#photos").hidden || !gallery.clientWidth) {
       activeThemeIndex = -1;
       paper.classList.remove("dark-canvas");
       paper.style.removeProperty("--paper-tint");
@@ -355,17 +340,23 @@ function queueTheme() {
       return;
     }
 
-    const focus = window.scrollY + window.innerHeight * .5;
-    const midpoint = (a, b) => (themeStops[a].y + themeStops[b].y) / 2;
-    const index = Math.max(0, activeThemeIndex);
-    // Keep small trackpad movements around a boundary from flipping the colors.
-    const buffer = activeThemeIndex < 0 ? 0 : 12;
-    let next = index;
-    while (next < themeStops.length - 1 && focus > midpoint(next, next + 1) + buffer) next++;
-    while (next > 0 && focus < midpoint(next - 1, next) - buffer) next--;
+    const focus = window.innerHeight * .47;
+    let next = activeThemeIndex;
+    let best = Infinity;
+    for (const [index, entry] of entries.entries()) {
+      const box = entry.button.getBoundingClientRect();
+      const visible = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+      if (visible <= 0) continue;
+      const distance = Math.abs((box.top + box.bottom) / 2 - focus);
+      const score = distance - Math.min(visible, 500) * .16 - (index === activeThemeIndex ? 22 : 0);
+      if (score < best) {
+        best = score;
+        next = index;
+      }
+    }
     if (next === activeThemeIndex) return;
     activeThemeIndex = next;
-    const theme = themeStops[next].themes[palette];
+    const theme = photoThemes.get(entries[next].photo.id)[palette];
     paper.classList.toggle("dark-canvas", palette === "dark");
     paper.style.setProperty("--paper-tint", theme.paper);
     paper.style.setProperty("--grid-tint", theme.grid);

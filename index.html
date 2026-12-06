@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Selected photography by Parth Tulsyan.">
   <title>Parth Tulsyan — Photography</title>
-  <link rel="stylesheet" href="./style.css?v=gallery-3">
+  <link rel="stylesheet" href="./style.css?v=gallery-4">
   <script defer src="./photos.js"></script>
   <script defer src="./palettes.js"></script>
   <script defer src="./photo.js"></script>
   <script defer src="./vendor/d3.min.js"></script>
-  <script defer src="./app.js?v=gallery-3"></script>
+  <script defer src="./app.js?v=gallery-4"></script>
 </head>
 <body>
   <header class="masthead">
@@ -20,6 +20,7 @@
       <a href="#photos" aria-current="page">Photos</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
+      <a href="https://github.com/pthpth/photo-portfolio/issues/new?title=Portfolio%20feedback" title="Open a public GitHub feedback conversation">Feedback</a>
     </nav>
     <button id="edit" aria-haspopup="dialog">Edit details</button>
   </header>
@@ -57,7 +58,7 @@
   <footer>© Parth Tulsyan</footer>
   <template id="photo-template">
     <figure class="canvas">
-      <button class="photo" type="button" aria-haspopup="dialog"><img alt=""></button>
+      <button class="photo" type="button" aria-expanded="false"><img alt=""></button>
       <figcaption>
         <p class="caption-line"></p>
         <div class="place">
@@ -68,22 +69,6 @@
       </figcaption>
     </figure>
   </template>
-  <dialog id="viewer" aria-labelledby="viewer-title">
-    <div class="viewer-bar">
-      <p id="viewer-title">Photo preview</p>
-      <button type="button" id="close-viewer" autofocus aria-label="Close photo">Close</button>
-    </div>
-    <img id="viewer-image" alt="">
-    <div class="viewer-footer">
-      <button type="button" id="previous-photo" aria-label="Previous photo">←</button>
-      <div class="viewer-details">
-        <p id="viewer-caption"></p>
-        <p id="viewer-location"></p>
-        <p id="viewer-count" aria-live="polite"></p>
-      </div>
-      <button type="button" id="next-photo" aria-label="Next photo">→</button>
-    </div>
-  </dialog>
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="form">
       <h2 id="editor-title">Photo details</h2>
