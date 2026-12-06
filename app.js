@@ -231,12 +231,26 @@ function toggleExpanded(entry) {
     expanded.button.setAttribute("aria-expanded", "true");
     expanded.button.setAttribute("aria-label", "Collapse photo: " + expanded.photo.alt);
   }
-  // Keep the clicked image near the same place in the viewport after reflow.
-  const newTop = anchor.button.getBoundingClientRect().top;
-  window.scrollBy({top: newTop - Math.max(16, top), behavior: "instant"});
+  if (expanded) {
+    fitExpandedPhoto();
+    const bounds = expanded.figure.getBoundingClientRect();
+    window.scrollBy({top: bounds.top + (bounds.height - window.innerHeight) / 2, behavior: "instant"});
+  } else {
+    const newTop = anchor.button.getBoundingClientRect().top;
+    window.scrollBy({top: newTop - Math.max(16, top), behavior: "instant"});
+  }
   if (animate) animateZoom(before, anchor);
   queueThread();
   measureThemes();
+}
+
+function fitExpandedPhoto() {
+  if (!expanded) return;
+  const {figure, photo} = expanded;
+  const captionHeight = figure.querySelector("figcaption").offsetHeight;
+  const gap = parseFloat(getComputedStyle(figure).rowGap);
+  const photoHeight = Math.max(48, window.innerHeight - captionHeight - gap - 32);
+  figure.style.setProperty("--expanded-photo-width", photoHeight * photo.width / photo.height + "px");
 }
 
 function animateZoom(before, anchor) {
@@ -422,6 +436,8 @@ function queueTheme() {
   });
 }
 
+const expandedSizeObserver = new ResizeObserver(fitExpandedPhoto);
+for (const {figure} of entries) expandedSizeObserver.observe(figure.querySelector("figcaption"));
 const themeObserver = new ResizeObserver(measureThemes);
 themeObserver.observe(gallery);
 for (const {figure} of entries) themeObserver.observe(figure);
@@ -430,6 +446,7 @@ window.addEventListener("scroll", () => {
   if (drag?.moving) queuePlacement();
 }, {passive:true});
 window.addEventListener("resize", () => {
+  fitExpandedPhoto();
   if (gallery.clientWidth) {
     for (const entry of entries) {
       if (entry.x || entry.y) positionPhoto(entry, entry.x, entry.y);
