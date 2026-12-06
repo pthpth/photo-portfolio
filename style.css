@@ -83,7 +83,7 @@ dialog{width:min(430px,calc(100% - 2rem));border:1px solid var(--line);border-ra
 .photo-row.expanded-row { display:block; }
 .photo-row.expanded-row .canvas.expanded-photo {
   display:grid; grid-template-columns:minmax(0,1fr); gap:1rem;
-  width:min(100%,78rem,calc(80svh * var(--photo-ratio))); left:auto; transform:none; translate:none;
+  width:min(100%,78rem,max(calc(80svh * var(--photo-ratio)),calc(1.12 * var(--photo-width)))); left:auto; transform:none; translate:none;
   margin:0 auto clamp(2.5rem,7.5vw,6.5rem);
 }
 .photo-row.expanded-row .expanded-photo .photo {
@@ -99,7 +99,7 @@ dialog{width:min(430px,calc(100% - 2rem));border:1px solid var(--line);border-ra
   .gallery-tools { gap:.5rem; padding-inline:0; }
   .palette-options { width:100%; gap:.35rem; }
   .palette-options button { padding:.5rem .65rem; }
-  .photo-row.expanded-row .canvas.expanded-photo { width:min(100%,calc(75svh * var(--photo-ratio))); }
+  .photo-row.expanded-row .canvas.expanded-photo { width:100%; }
   .photo-row.expanded-row .expanded-photo figcaption { font-size:.9rem; }
 }
 .photo-row.expanded-row .expanded-photo figcaption {
