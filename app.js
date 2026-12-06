@@ -26,6 +26,8 @@ let drag;
 let placementFrame = 0;
 let placementLayer = 0;
 let expanded;
+let zoomAnimations = [];
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let active;
 try {
   const harbor = JSON.parse(localStorage.getItem("parth-portfolio-harbor-v1"));
@@ -55,6 +57,7 @@ const entries = window.d3.shuffle([...window.portfolioPhotos]).map((photo, index
   const caption = figure.querySelector("figcaption");
   const edit = figure.querySelector(".edit-photo");
   const entry = {photo, figure, button, edit, x: 0, y: 0};
+  figure.style.setProperty("--photo-ratio", photo.width / photo.height);
   image.width = photo.width;
   image.height = photo.height;
   image.alt = photo.alt;
@@ -125,7 +128,8 @@ function positionPhoto(entry, x, y) {
   const baseTop = photo.top - entry.y;
   entry.x = Math.round(Math.max(canvas.left - baseLeft, Math.min(canvas.right - (baseLeft + photo.width), x)));
   entry.y = Math.round(Math.max(canvas.top - baseTop, Math.min(canvas.bottom - (baseTop + photo.height), y)));
-  entry.figure.style.translate = entry.x + "px " + entry.y + "px";
+  entry.figure.style.setProperty("--placed-x", entry.x + "px");
+  entry.figure.style.setProperty("--placed-y", entry.y + "px");
   $("#reset-layout").disabled = !entries.some(photo => photo.x || photo.y);
   queueThread();
 }
@@ -183,7 +187,14 @@ function toggleExpanded(entry) {
   const next = previous === entry ? undefined : entry;
   const anchor = entry || previous;
   if (!anchor) return;
+  const animate = !reducedMotion.matches;
+  const before = animate ? entries.map(({figure, button}) => ({
+    figure: figure.getBoundingClientRect(),
+    photo: button.getBoundingClientRect(),
+  })) : [];
   const top = anchor.button.getBoundingClientRect().top;
+  for (const animation of zoomAnimations) animation.cancel();
+  zoomAnimations = [];
   if (previous) {
     previous.figure.classList.remove("expanded-photo");
     previous.figure.parentElement.classList.remove("expanded-row");
@@ -200,8 +211,51 @@ function toggleExpanded(entry) {
   // Keep the clicked image near the same place in the viewport after reflow.
   const newTop = anchor.button.getBoundingClientRect().top;
   window.scrollBy({top: newTop - Math.max(16, top), behavior: "instant"});
+  if (animate) animateZoom(before, anchor);
   queueThread();
   measureThemes();
+}
+
+function animateZoom(before, anchor) {
+  const options = {duration: 430, easing: "cubic-bezier(.22,.75,.25,1)"};
+  const positions = entries.map(({figure, button}) => ({
+    figure: figure.getBoundingClientRect(),
+    photo: button.getBoundingClientRect(),
+  }));
+  for (const [index, entry] of entries.entries()) {
+    const from = before[index];
+    const to = positions[index];
+    if (!to.photo.width) continue;
+    const dx = from.figure.left - to.figure.left;
+    const dy = from.figure.top - to.figure.top;
+    if (Math.abs(dx) > .25 || Math.abs(dy) > .25) {
+      const baseX = entry === expanded ? 0 : entry.x;
+      const baseY = entry === expanded ? 0 : entry.y;
+      zoomAnimations.push(entry.figure.animate([
+        {translate: (baseX + dx) + "px " + (baseY + dy) + "px"},
+        {translate: baseX + "px " + baseY + "px"},
+      ], options));
+    }
+    const x = from.photo.left - to.photo.left - dx;
+    const y = from.photo.top - to.photo.top - dy;
+    const scale = from.photo.width / to.photo.width;
+    if (Math.abs(x) > .25 || Math.abs(y) > .25 || Math.abs(scale - 1) > .001) {
+      zoomAnimations.push(entry.button.animate([
+        {transform: "translate(" + x + "px," + y + "px) scale(" + scale + ")"},
+        {transform: "none"},
+      ], options));
+    }
+  }
+  const animations = zoomAnimations;
+  anchor.figure.classList.add("zooming");
+  Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+    if (zoomAnimations === animations) zoomAnimations = [];
+    if (!zoomAnimations.length) {
+      for (const {figure} of entries) figure.classList.remove("zooming");
+    }
+    queueThread();
+    measureThemes();
+  });
 }
 
 gallery.addEventListener("keydown", event => {
@@ -223,7 +277,8 @@ $("#reset-layout").addEventListener("click", () => {
   for (const entry of entries) {
     entry.x = 0;
     entry.y = 0;
-    entry.figure.style.removeProperty("translate");
+    entry.figure.style.removeProperty("--placed-x");
+    entry.figure.style.removeProperty("--placed-y");
     entry.figure.style.removeProperty("z-index");
   }
   placementLayer = 0;
@@ -274,6 +329,7 @@ function drawThread() {
     stitchPhotos(path, start, end, sideBySide);
   }
   thread.setAttribute("d", path.toString());
+  if (zoomAnimations.length) queueThread();
 }
 
 function queueThread() {
@@ -332,6 +388,7 @@ function queueTheme() {
   if (themeFrame) return;
   themeFrame = requestAnimationFrame(() => {
     themeFrame = 0;
+    if (zoomAnimations.length) return;
     if ($("#photos").hidden || !gallery.clientWidth) {
       activeThemeIndex = -1;
       paper.classList.remove("dark-canvas");

@@ -73,7 +73,7 @@ dialog{width:min(430px,calc(100% - 2rem));border:1px solid var(--line);border-ra
 #arrange-help { max-width:91rem; margin:.7rem auto 0; padding-inline:clamp(.25rem,2vw,2rem); font-size:.9rem; }
 .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .photo { cursor:zoom-in; }
-.canvas { position:relative; }
+.canvas { position:relative; translate:var(--placed-x,0px) var(--placed-y,0px); }
 .arranging .photo { cursor:grab; touch-action:none; user-select:none; }
 .arranging .dragging .photo { cursor:grabbing; }
 .dark-canvas { color:#f9f9f7; --soft:#e7e9e2; --line:#727b7c; }
@@ -83,13 +83,25 @@ dialog{width:min(430px,calc(100% - 2rem));border:1px solid var(--line);border-ra
 .photo-row.expanded-row { display:block; }
 .photo-row.expanded-row .canvas.expanded-photo {
   display:grid; grid-template-columns:minmax(0,1fr); gap:1rem;
-  width:min(100%,78rem); left:auto; transform:none; translate:none !important;
+  width:min(100%,78rem,calc(80svh * var(--photo-ratio))); left:auto; transform:none; translate:none;
   margin:0 auto clamp(2.5rem,7.5vw,6.5rem);
 }
 .photo-row.expanded-row .expanded-photo .photo {
   grid-column:1; grid-row:1; max-width:none; justify-self:stretch; cursor:zoom-out;
 }
-.expanded-photo .photo img { max-height:88svh; object-fit:contain; background:#171a17; }
+.photo { transform-origin:top left; }
+.zooming { z-index:2; }
+.photo-stream { overflow-anchor:none; }
+@media (max-width:640px) {
+  .masthead { padding-inline:1rem; }
+  .masthead .site-nav { gap:.25rem; }
+  .masthead .site-nav a { font-size:.875rem; padding:.5rem .45rem; }
+  .gallery-tools { gap:.5rem; padding-inline:0; }
+  .palette-options { width:100%; gap:.35rem; }
+  .palette-options button { padding:.5rem .65rem; }
+  .photo-row.expanded-row .canvas.expanded-photo { width:min(100%,calc(75svh * var(--photo-ratio))); }
+  .photo-row.expanded-row .expanded-photo figcaption { font-size:.9rem; }
+}
 .photo-row.expanded-row .expanded-photo figcaption {
   grid-column:1; grid-row:2; display:block !important; opacity:1; visibility:visible; transform:none;
 }
