@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Grid studies · Parth Tulsyan</title>
+  <title>Grid studies · pthpth</title>
   <link rel="stylesheet" href="./style.css?v=bold-canvas-1">
   <script defer src="./photos.js"></script>
   <script defer src="./palettes.js"></script>
@@ -26,6 +26,14 @@
     .grid-cross { background-image:radial-gradient(ellipse 4px .65px at 16px 16px,var(--grid-tint) 85%,transparent 100%),radial-gradient(ellipse .65px 4px at 16px 16px,var(--grid-tint) 85%,transparent 100%); }
     .grid-dot { background-image:radial-gradient(circle at 16px 16px,var(--grid-tint) 1.1px,transparent 1.7px); }
     .grid-diamond { background-image:repeating-linear-gradient(45deg,transparent 0 22px,var(--grid-tint) 22px 23px),repeating-linear-gradient(-45deg,transparent 0 22px,var(--grid-tint) 22px 23px); background-size:auto; }
+    .grid-ruled { background-image:linear-gradient(to bottom,var(--grid-tint) 1px,transparent 1px); background-size:100% 24px; }
+    .grid-staggered { background-image:radial-gradient(circle,var(--grid-tint) 1px,transparent 1.6px),radial-gradient(circle,var(--grid-tint) 1px,transparent 1.6px); background-size:36px 36px; background-position:0 0,18px 18px; }
+    .grid-graph {
+      --minor-grid:color-mix(in srgb,var(--grid-tint) 45%,var(--paper-tint));
+      background-image:linear-gradient(90deg,var(--grid-tint) 1px,transparent 1px),linear-gradient(var(--grid-tint) 1px,transparent 1px),linear-gradient(90deg,var(--minor-grid) 1px,transparent 1px),linear-gradient(var(--minor-grid) 1px,transparent 1px);
+      background-size:80px 80px,80px 80px,20px 20px,20px 20px;
+    }
+    .grid-checker { background-image:conic-gradient(color-mix(in srgb,var(--grid-tint) 38%,var(--paper-tint)) 25%,transparent 0 50%,color-mix(in srgb,var(--grid-tint) 38%,var(--paper-tint)) 0 75%,transparent 0); background-size:48px 48px; }
   </style>
 </head>
 <body>
@@ -45,6 +53,10 @@
       <figure class="study"><div class="study-canvas grid-cross"><img alt=""></div><figcaption class="study-label"><strong>Crosshair</strong> · Small registration marks</figcaption></figure>
       <figure class="study"><div class="study-canvas grid-dot"><img alt=""></div><figcaption class="study-label"><strong>Dot matrix</strong> · Evenly spaced pinpoints</figcaption></figure>
       <figure class="study"><div class="study-canvas grid-diamond"><img alt=""></div><figcaption class="study-label"><strong>Diamond lattice</strong> · Diagonal lines</figcaption></figure>
+      <figure class="study"><div class="study-canvas grid-staggered"><img alt=""></div><figcaption class="study-label"><strong>Offset dots</strong> · Alternating rows of pinpoints</figcaption></figure>
+      <figure class="study"><div class="study-canvas grid-ruled"><img alt=""></div><figcaption class="study-label"><strong>Ruled paper</strong> · Thin horizontal lines</figcaption></figure>
+      <figure class="study"><div class="study-canvas grid-graph"><img alt=""></div><figcaption class="study-label"><strong>Graph paper</strong> · Fine squares with heavier major lines</figcaption></figure>
+      <figure class="study"><div class="study-canvas grid-checker"><img alt=""></div><figcaption class="study-label"><strong>Tonal checkerboard</strong> · Alternating tiles of the same hue</figcaption></figure>
       <figure class="study"><div class="study-canvas"><img alt=""></div><figcaption class="study-label"><strong>Plain canvas</strong> · Solid color</figcaption></figure>
     </section>
   </main>
