@@ -482,26 +482,29 @@ for (const album of albums) {
   const composition = document.createElement("div");
   composition.className = "album-composition";
   const companion = album.photos.find(photo => photo.id === album.companion);
-  for (const [photo, style] of [[cover, "album-cover"], [companion, "album-companion"]]) {
-    if (!photo) continue;
+  const third = album.photos.find(photo => photo !== cover && photo !== companion && photo.width >= photo.height);
+  for (const [index, photo] of [cover, companion, third].filter(Boolean).entries()) {
     const image = document.createElement("img");
-    image.className = style;
     image.src = photo.file;
     image.width = photo.width;
     image.height = photo.height;
     image.alt = "";
     image.decoding = "async";
-    image.loading = albumCards.size < 2 ? "eager" : "lazy";
+    image.loading = albumCards.size === 0 && index === 0 ? "eager" : "lazy";
     composition.append(image);
   }
   const label = document.createElement("div");
   label.className = "album-card-label";
-  const title = document.createElement("h2");
+  const title = document.createElement("h3");
   title.textContent = album.title;
   const count = document.createElement("span");
   count.textContent = album.photos.length + (album.photos.length === 1 ? " photo" : " photos");
-  label.append(title, count);
-  card.append(composition, label);
+  const action = document.createElement("span");
+  action.className = "album-action";
+  action.textContent = "Open album";
+  action.setAttribute("aria-hidden", "true");
+  label.append(title, count, action);
+  card.append(label, composition);
   albumGrid.append(card);
   albumCards.set(album.id, card);
 }
