@@ -305,26 +305,6 @@ $("#reset-layout").addEventListener("click", () => {
 });
 
 const paper = document.documentElement;
-let dotFrame = 0;
-window.addEventListener("pointermove", event => {
-  if (gallery.hidden || event.pointerType === "touch" || reducedMotion.matches) return;
-  const {clientX, clientY} = event;
-  cancelAnimationFrame(dotFrame);
-  dotFrame = requestAnimationFrame(() => {
-    paper.style.setProperty("--dot-x", clientX + "px");
-    paper.style.setProperty("--dot-y", clientY + "px");
-  });
-}, {passive: true});
-document.documentElement.addEventListener("pointerleave", () => {
-  cancelAnimationFrame(dotFrame);
-  clearDotFocus();
-});
-
-function clearDotFocus() {
-  paper.style.removeProperty("--dot-x");
-  paper.style.removeProperty("--dot-y");
-}
-
 const expandedSizeObserver = new ResizeObserver(fitExpandedPhoto);
 window.addEventListener("scroll", () => {
   if (drag?.moving) queuePlacement();
@@ -472,7 +452,7 @@ function showCurrentPage(event) {
   paper.classList.toggle("album-view-open", Boolean(album));
   paper.classList.toggle("photo-map-open", current === "map");
   if (lastAlbum !== album) galleryRipples.clear();
-  if (!album) clearDotFocus();
+  if (album) galleryRipples.prepare();
   $(".editor-controls").hidden = !album;
   mountAlbum(album);
   document.title = (album ? album.title + " — " : "") + "pthpth — Photography";

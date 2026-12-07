@@ -217,18 +217,16 @@ body > .masthead {
 .sample-posts summary span { font-weight: 600; }
 .sample-posts time { display: inline-block; margin-inline: .6rem; font: .72rem/1.4 ui-monospace, monospace; }
 
-/* A quiet dot grid behind the regular album view. */
-:root.album-view-open { background: #f5f5f1; }
-:root.album-view-open::before, :root.album-view-open::after {
+/* The scallop pattern sits behind the album photos. */
+:root.gallery-canvas {
+  --wave-paper: #bfdce1;
+  --wave-ink: #a0cbd3;
+}
+:root.album-view-open { background: var(--wave-paper); }
+:root.album-view-open::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: radial-gradient(circle, #52544c88 .7px, transparent 1px) 0 0 / 17px 17px;
-}
-:root.album-view-open::after {
-  background-image: radial-gradient(circle, #23251e 1.45px, transparent 1.85px);
-  mask-image: radial-gradient(circle 100px at var(--dot-x, -150px) var(--dot-y, -150px), #000 10%, transparent 100%);
-}
-@media (hover: none), (prefers-reduced-motion: reduce) {
-  :root.album-view-open::after { display: none; }
+  background: var(--wave-ink);
+  mask: url("./scallops.svg") repeat 0 0 / 56px 28px;
 }
 
 .album-index-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; }
