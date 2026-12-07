@@ -291,4 +291,6 @@ body > .masthead {
 
 #gallery-ripples { display: none; position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
 .album-view-open #gallery-ripples { display: block; }
+#gallery-ripples canvas { display: block; }
+:root.album-view-open:has(#gallery-ripples.pattern-ready)::before { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .album-view-open #gallery-ripples { display: none; } }
