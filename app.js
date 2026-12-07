@@ -109,7 +109,7 @@ function createEntry(photo, index) {
     event.preventDefault();
     raisePhoto(entry);
     positionPhoto(entry, entry.x + dx, entry.y + dy);
-    galleryRipples.emit(entry.button.getBoundingClientRect(), .52);
+    galleryRipples.emit(entry.button.getBoundingClientRect(), "wake");
   });
   edit.addEventListener("click", () => {
     active = entry;
@@ -172,8 +172,8 @@ function applyPlacement() {
     drag.clientY - canvas.top - drag.grabY - drag.originY);
   const {entry, lastWake, wakeX, wakeY} = drag;
   const now = performance.now();
-  if (now - lastWake >= 145 && Math.hypot(entry.x - wakeX, entry.y - wakeY) >= 10) {
-    galleryRipples.emit(entry.button.getBoundingClientRect(), .57);
+  if (now - lastWake >= 70 && Math.hypot(entry.x - wakeX, entry.y - wakeY) >= 7) {
+    galleryRipples.emit(entry.button.getBoundingClientRect(), "wake");
     Object.assign(drag, {lastWake: now, wakeX: entry.x, wakeY: entry.y});
   }
 }
@@ -189,7 +189,7 @@ function endPlacement(event) {
     drag.clientX = event.clientX;
     drag.clientY = event.clientY;
     applyPlacement();
-    galleryRipples.emit(drag.entry.button.getBoundingClientRect(), 1);
+    galleryRipples.emit(drag.entry.button.getBoundingClientRect(), "impact");
   }
   drag.entry.figure.classList.remove("dragging");
   $("#arrange-status").textContent = "Placed " + drag.entry.photo.alt;
@@ -233,7 +233,7 @@ function toggleExpanded(entry) {
   if (animate) {
     const impact = anchor.button.getBoundingClientRect();
     animateZoom(before, anchor);
-    galleryRipples.emit(impact, expanded ? 1.12 : .78);
+    galleryRipples.emit(impact, "impact");
   }
 }
 
