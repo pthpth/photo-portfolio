@@ -19,12 +19,8 @@
 main,footer{width:100%;margin:auto;padding-inline:clamp(10px,1.5vw,30px)}
 h1{font:400 clamp(1.6rem,3vw,2.8rem)/1.2 var(--display-font);letter-spacing:-.025em;margin:1rem 0 .85rem;overflow-wrap:anywhere}
 .photo-stream{position:relative;isolation:isolate;padding-block:clamp(1.1rem,4vw,4rem);max-width:91rem;margin-inline:auto}
-.photo-thread{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-.photo-thread path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-/* The opaque outline clears the pattern using the current canvas color. */
-.thread-outline,.sample-outline{stroke:var(--paper-tint);stroke-width:14}
-.thread-strand,.sample-strand{stroke:#271c29;stroke-width:3}
-.thread-stitches{stroke:#fff5df;stroke-width:1.4}
+.sample-outline{stroke:var(--paper-tint);stroke-width:14}
+.sample-strand{stroke:#271c29;stroke-width:3}
 .canvas{display:grid;grid-template-columns:minmax(0,min(60vw,var(--photo-width))) minmax(10rem,17rem);align-items:center;justify-content:center;gap:clamp(1.15rem,3vw,3rem);margin:0 auto clamp(2.5rem,7.5vw,6.5rem)}
 .photo-row:last-child .canvas:last-child{margin-bottom:0}
 @media(min-width:980px){
@@ -119,12 +115,11 @@ dialog{width:min(430px,calc(100% - 2rem));border:1px solid var(--line);border-ra
 
 /* Scallop pattern by Steve Schoger, https://heropatterns.com/ (CC BY 4.0).
    The supplied path is used as a mask so its color follows the gallery palette. */
-:root.gallery-canvas::before, .study-canvas.grid-scallop::before {
+.study-canvas.grid-scallop::before {
   content:""; inset:0; pointer-events:none;
   background-color:color-mix(in srgb,var(--grid-tint) 40%,var(--paper-tint));
   mask:url("./scallops.svg") repeat 0 0 / 56px 28px;
 }
-:root.gallery-canvas::before { position:fixed; z-index:-1; }
 .study-canvas.grid-scallop { position:relative; isolation:isolate; }
 .study-canvas.grid-scallop::before { position:absolute; z-index:-1; }
 
@@ -167,7 +162,6 @@ body > .masthead {
 
 /* Album index */
 :root.gallery-canvas.album-index-open { background: #f7f7f2; }
-:root.gallery-canvas.album-index-open::before { display: none; }
 :root.album-index-open .masthead, :root.album-index-open body > footer { background: transparent; }
 .album-index, .album-heading { max-width: 1460px; margin-inline: auto; }
 .album-index { padding: clamp(2.1rem, 7vw, 6.4rem) clamp(.45rem, 2.5vw, 2.5rem) 3rem; }
@@ -222,3 +216,63 @@ body > .masthead {
 .sample-posts summary { cursor: pointer; }
 .sample-posts summary span { font-weight: 600; }
 .sample-posts time { display: inline-block; margin-inline: .6rem; font: .72rem/1.4 ui-monospace, monospace; }
+
+/* A quiet dot grid behind the regular album view. */
+:root.album-view-open { background: #f5f5f1; }
+:root.album-view-open::before, :root.album-view-open::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle, #52544c88 .7px, transparent 1px) 0 0 / 17px 17px;
+}
+:root.album-view-open::after {
+  background-image: radial-gradient(circle, #23251e 1.45px, transparent 1.85px);
+  mask-image: radial-gradient(circle 100px at var(--dot-x, -150px) var(--dot-y, -150px), #000 10%, transparent 100%);
+}
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  :root.album-view-open::after { display: none; }
+}
+
+.album-index-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; }
+.album-index-tools a { font: .73rem/1.3 ui-monospace,monospace; text-decoration: underline; text-underline-offset: .25em; }
+:root.photo-map-open { background: #151613; color: #e9eae1; color-scheme: dark; }
+.photo-map-open .masthead, .photo-map-open body > footer { background: #151613; border-color: #34372f; color: #e9eae1; }
+.photo-map-open .masthead span, .photo-map-open .masthead .site-nav a { color: #e9eae1; }
+.photo-map-open .masthead .site-nav a:hover { color: #151613; }
+.map-page { margin: auto; max-width: 1400px; padding: clamp(1rem, 3vw, 2.5rem) .3rem; }
+.map-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; }
+.map-heading h1 { margin: 0; font: 500 clamp(2.35rem, 5vw, 4.8rem)/1 system-ui,sans-serif; letter-spacing: -.065em; }
+.map-heading p, .map-heading a { font: .73rem/1.5 ui-monospace,monospace; color: #c6c8bb; }
+.map-heading a { text-decoration: underline; text-underline-offset: .25em; }
+.map-controls { display: flex; justify-content: flex-end; gap: .35rem; margin: .5rem 0; }
+.map-controls button, .map-dialog button { min-height: 38px; background: #22241e; border-color: #52574a; color: #eef0e6; font: .77rem ui-monospace,monospace; }
+.map-controls button:disabled { opacity: .44; cursor: default; }
+.map-viewport { overflow: auto; border: 1px solid #41443a; max-height: 75dvh; background: #0c0e0b; }
+.map-board {
+  position: relative; isolation: isolate; aspect-ratio: 1000 / 650; width: var(--map-width, 100%);
+  background: radial-gradient(circle,#8c948053 .6px,transparent 1px) center / 24px 24px;
+}
+.map-marker {
+  position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center;
+  width: 20px; height: 20px; padding: 0; border: 0; background: transparent; border-radius: 0;
+}
+.map-marker::before { content: ""; width: 6px; height: 6px; border: 1px solid #cdd4c0; background: #171b14; }
+.map-marker:hover, .map-marker:focus-visible { z-index: 2; }
+.map-marker:hover::before, .map-marker:focus-visible::before { background: #ddedb7; }
+.map-preview {
+  position: absolute; z-index: 3; pointer-events: none; width: clamp(80px, 20vw, 168px);
+  border: 1px solid #a5ae97; background: #191d15; color: #edf0e6;
+}
+.map-preview img { display: block; width: 100%; height: auto; max-height: 140px; object-fit: contain; }
+.map-preview span { display: block; padding: .3rem .45rem; font: .58rem ui-monospace,monospace; }
+.map-dialog { width: min(94vw, 53rem); max-height: 94dvh; background: #171913; color: #edf0e6; border: 1px solid #55594d; }
+.map-dialog::backdrop { background: #050704c9; }
+.map-dialog-head { display:flex; justify-content:space-between; gap: 1rem; align-items:center; margin-bottom: .7rem; }
+.map-dialog-head h2 { margin:0; font: .83rem ui-monospace,monospace; overflow-wrap:anywhere; }
+#map-photo { display: block; width: 100%; max-height: 65dvh; object-fit: contain; background: #0c0e0b; }
+#map-caption { margin: .75rem 0; }
+.map-neighbors { display: flex; flex-wrap: wrap; gap: .35rem; }
+.map-neighbors button { padding: .38rem .55rem; }
+@media (max-width: 650px) {
+  .map-marker { width: 17px; height: 17px; }
+  .map-viewport { max-height: 67dvh; }
+}
+.map-neighbors > span { width: 100%; font: .73rem/1.4 ui-monospace, monospace; color: #c6c8bb; }

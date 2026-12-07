@@ -10,7 +10,6 @@ let annotations = {};
 let editing = false;
 let drag;
 let suppressDragClick;
-let cordTug;
 let placementFrame = 0;
 let placementLayer = 0;
 let expanded;
@@ -84,7 +83,6 @@ function createEntry(photo, index) {
     if (!drag.moving) {
       if (Math.hypot(event.clientX - drag.clientX, event.clientY - drag.clientY) < 6) return;
       drag.moving = true;
-      cordTug = undefined;
       button.setPointerCapture(event.pointerId);
       raisePhoto(entry);
       entry.figure.classList.add("dragging");
@@ -134,7 +132,6 @@ function positionPhoto(entry, x, y) {
   entry.figure.style.setProperty("--placed-x", entry.x + "px");
   entry.figure.style.setProperty("--placed-y", entry.y + "px");
   $("#reset-layout").hidden = !entries.some(photo => photo.x || photo.y);
-  queueThread();
 }
 
 function startPlacement(event, entry) {
@@ -181,12 +178,7 @@ function endPlacement(event) {
     drag.clientX = event.clientX;
     drag.clientY = event.clientY;
     applyPlacement();
-    const {entry, startX, startY} = drag;
-    const distance = Math.hypot(entry.x - startX, entry.y - startY);
-    if (distance >= 8 && !reducedMotion.matches) {
-      cordTug = {entry, amplitude: Math.min(22, distance * .22), start: performance.now()};
-      queueThread();
-    }
+
   }
   drag.entry.figure.classList.remove("dragging");
   $("#arrange-status").textContent = "Placed " + drag.entry.photo.alt;
@@ -228,8 +220,6 @@ function toggleExpanded(entry) {
     window.scrollBy({top: newTop - Math.max(16, top), behavior: "instant"});
   }
   if (animate) animateZoom(before, anchor);
-  queueThread();
-  measureThemes();
 }
 
 function fitExpandedPhoto() {
@@ -278,8 +268,6 @@ function animateZoom(before, anchor) {
     if (!zoomAnimations.length) {
       for (const {figure} of entries) figure.classList.remove("zooming");
     }
-    queueThread();
-    measureThemes();
   });
 }
 
@@ -288,7 +276,6 @@ gallery.addEventListener("keydown", event => {
 });
 
 $("#reset-layout").addEventListener("click", () => {
-  cordTug = undefined;
   for (const entry of entries) {
     entry.x = 0;
     entry.y = 0;
@@ -298,135 +285,33 @@ $("#reset-layout").addEventListener("click", () => {
   }
   placementLayer = 0;
   $("#reset-layout").hidden = true;
-  queueThread();
   $(".wordmark").focus({preventScroll: true});
   $("#arrange-status").textContent = "Original layout restored.";
 });
 
-const thread = gallery.querySelector(".thread-strand");
-const threadOutline = gallery.querySelector(".thread-outline");
-const threadStitches = gallery.querySelector(".thread-stitches");
-let frame = 0;
-
-function stitchPhotos(path, start, end, horizontal, bend) {
-  // Deflect the middle of the cord while keeping both ends attached.
-  if (horizontal) {
-    const middleX = (start.x + end.x) / 2;
-    path.bezierCurveTo(middleX, start.y + bend, middleX, end.y + bend, end.x, end.y);
-  } else {
-    const middleY = (start.y + end.y) / 2;
-    path.bezierCurveTo(start.x + bend, middleY, end.x + bend, middleY, end.x, end.y);
-  }
-}
-
-function drawThread(now) {
-  frame = 0;
-  if (!gallery.clientWidth || !window.d3) return;
-  const bounds = gallery.getBoundingClientRect();
-  const path = window.d3.path();
-  const stitches = window.d3.path();
-  const elapsed = cordTug ? Math.max(0, now - cordTug.start) : 0;
-  if (elapsed >= 420 || reducedMotion.matches) cordTug = undefined;
-  const deflection = cordTug
-    ? cordTug.amplitude * Math.exp(-elapsed / 95) * Math.sin(elapsed / 34)
-    : 0;
-  const boxes = entries.map(({button}) => button.getBoundingClientRect());
-  for (let i = 1; i < boxes.length; i++) {
-    const previous = boxes[i - 1];
-    const next = boxes[i];
-    const centerX = box => (box.left + box.right) / 2;
-    const centerY = box => (box.top + box.bottom) / 2;
-    const moved = entries[i - 1].x || entries[i - 1].y || entries[i].x || entries[i].y;
-    const dx = centerX(next) - centerX(previous);
-    const dy = centerY(next) - centerY(previous);
-    const sideBySide = moved
-      ? Math.abs(dx) / (previous.width + next.width) > Math.abs(dy) / (previous.height + next.height)
-      : previous.bottom > next.top && previous.right <= next.left;
-    const start = sideBySide
-      ? {x: (dx >= 0 ? previous.right : previous.left) - bounds.left, y: centerY(previous) - bounds.top}
-      : {x: centerX(previous) - bounds.left, y: (dy >= 0 ? previous.bottom : previous.top) - bounds.top};
-    const end = sideBySide
-      ? {x: (dx >= 0 ? next.left : next.right) - bounds.left, y: centerY(next) - bounds.top}
-      : {x: centerX(next) - bounds.left, y: (dy >= 0 ? next.top : next.bottom) - bounds.top};
-    path.moveTo(start.x, start.y);
-    const connectsTug = cordTug && (entries[i - 1] === cordTug.entry || entries[i] === cordTug.entry);
-    stitchPhotos(path, start, end, sideBySide, connectsTug ? deflection : 0);
-
-    const sign = sideBySide ? (dx >= 0 ? 1 : -1) : (dy >= 0 ? 1 : -1);
-    const span = sideBySide ? end.x - start.x : end.y - start.y;
-    if (span * sign >= 28) {
-      for (const [point, direction] of [[start, sign], [end, -sign]]) {
-        const x = point.x + (sideBySide ? direction * 9 : 0);
-        const y = point.y + (sideBySide ? 0 : direction * 9);
-        stitches.moveTo(x - (sideBySide ? 0 : 3), y - (sideBySide ? 3 : 0));
-        stitches.lineTo(x + (sideBySide ? 0 : 3), y + (sideBySide ? 3 : 0));
-      }
-    }
-  }
-  const curve = path.toString();
-  threadOutline.setAttribute("d", curve);
-  thread.setAttribute("d", curve);
-  threadStitches.setAttribute("d", stitches.toString());
-  if (zoomAnimations.length || cordTug) queueThread();
-}
-
-function queueThread() {
-  if (!frame) frame = requestAnimationFrame(drawThread);
-}
-const observer = new ResizeObserver(queueThread);
-observer.observe(gallery);
-queueThread();
-
 const paper = document.documentElement;
-let themeFrame = 0;
-let activeThemeIndex = -1;
-
-const photoThemes = new Map(window.portfolioPhotos.map(photo => [photo.id, window.themeForPhoto(photo)]));
-
-function measureThemes() {
-  activeThemeIndex = -1;
-  queueTheme();
-}
-
-function queueTheme() {
-  if (themeFrame) return;
-  themeFrame = requestAnimationFrame(() => {
-    themeFrame = 0;
-    if (zoomAnimations.length) return;
-    if ($("#photos").hidden || gallery.hidden || !gallery.clientWidth) {
-      activeThemeIndex = -1;
-      paper.style.removeProperty("--paper-tint");
-      paper.style.removeProperty("--grid-tint");
-      return;
-    }
-
-    const focus = window.innerHeight * .47;
-    let next = activeThemeIndex;
-    let best = Infinity;
-    for (const [index, entry] of entries.entries()) {
-      const box = entry.button.getBoundingClientRect();
-      const visible = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
-      if (visible <= 0) continue;
-      const distance = Math.abs((box.top + box.bottom) / 2 - focus);
-      const score = distance - Math.min(visible, 500) * .16 - (index === activeThemeIndex ? 22 : 0);
-      if (score < best) {
-        best = score;
-        next = index;
-      }
-    }
-    if (next === activeThemeIndex) return;
-    activeThemeIndex = next;
-    const theme = photoThemes.get(entries[next].photo.id);
-    paper.style.setProperty("--paper-tint", theme.paper);
-    paper.style.setProperty("--grid-tint", theme.grid);
+let dotFrame = 0;
+window.addEventListener("pointermove", event => {
+  if (gallery.hidden || event.pointerType === "touch" || reducedMotion.matches) return;
+  const {clientX, clientY} = event;
+  cancelAnimationFrame(dotFrame);
+  dotFrame = requestAnimationFrame(() => {
+    paper.style.setProperty("--dot-x", clientX + "px");
+    paper.style.setProperty("--dot-y", clientY + "px");
   });
+}, {passive: true});
+document.documentElement.addEventListener("pointerleave", () => {
+  cancelAnimationFrame(dotFrame);
+  clearDotFocus();
+});
+
+function clearDotFocus() {
+  paper.style.removeProperty("--dot-x");
+  paper.style.removeProperty("--dot-y");
 }
 
 const expandedSizeObserver = new ResizeObserver(fitExpandedPhoto);
-const themeObserver = new ResizeObserver(measureThemes);
-themeObserver.observe(gallery);
 window.addEventListener("scroll", () => {
-  queueTheme();
   if (drag?.moving) queuePlacement();
 }, {passive:true});
 window.addEventListener("resize", () => {
@@ -436,7 +321,6 @@ window.addEventListener("resize", () => {
       if (entry.x || entry.y) positionPhoto(entry, entry.x, entry.y);
     }
   }
-  measureThemes();
 });
 
 
@@ -524,12 +408,9 @@ function mountAlbum(album) {
   zoomAnimations = [];
   expanded = undefined;
   drag = undefined;
-  cordTug = undefined;
   suppressDragClick = undefined;
   placementLayer = 0;
   for (const {figure} of entries) {
-    observer.unobserve(figure);
-    themeObserver.unobserve(figure);
     expandedSizeObserver.unobserve(figure.querySelector("figcaption"));
   }
   for (const row of gallery.querySelectorAll(".photo-row")) row.remove();
@@ -555,8 +436,6 @@ function mountAlbum(album) {
   }
   for (const {figure, edit} of entries) {
     edit.hidden = !editing;
-    observer.observe(figure);
-    themeObserver.observe(figure);
     expandedSizeObserver.observe(figure.querySelector("figcaption"));
   }
 }
@@ -575,14 +454,16 @@ function showCurrentPage(event) {
   $("#album-index").hidden = Boolean(album);
   $("#album-heading").hidden = !album;
   gallery.hidden = !album;
+  paper.classList.toggle("album-view-open", Boolean(album));
+  paper.classList.toggle("photo-map-open", current === "map");
+  if (!album) clearDotFocus();
   $(".editor-controls").hidden = !album;
   mountAlbum(album);
   document.title = (album ? album.title + " — " : "") + "pthpth — Photography";
   if (event || album) window.scrollTo({top: 0, behavior: "instant"});
   if (event && album) $("#album-title").focus({preventScroll: true});
+  else if (event && current === "map") $("#map-title").focus({preventScroll: true});
   else if (event && lastAlbum && current === "photos") albumCards.get(lastAlbum.id)?.focus({preventScroll: true});
-  queueThread();
-  measureThemes();
 }
 
 window.addEventListener("hashchange", showCurrentPage);

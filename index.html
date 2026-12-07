@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Selected photography by pthpth.">
   <title>pthpth — Photography</title>
-  <link rel="stylesheet" href="./style.css?v=sample-copy-1">
+  <link rel="stylesheet" href="./style.css?v=photo-map-1">
   <script defer src="./photos.js"></script>
-  <script defer src="./albums.js?v=sample-copy-1"></script>
-  <script defer src="./palettes.js"></script>
+  <script defer src="./albums.js?v=photo-map-1"></script>
   <script defer src="./photo.js"></script>
   <script defer src="./vendor/d3.min.js"></script>
-  <script defer src="./canvas-theme.js"></script>
-  <script defer src="./app.js?v=sample-copy-1"></script>
+  <script defer src="./app.js?v=photo-map-1"></script>
+  <script defer src="./photo-map-data.js?v=photo-map-1"></script>
+  <script defer src="./photo-map.js?v=photo-map-1"></script>
 </head>
 <body>
   <header class="masthead">
@@ -20,6 +20,7 @@
     <nav class="site-nav" aria-label="Main navigation">
       <a href="#blog">Blog</a>
       <a href="#photos" aria-current="page">Photos</a>
+      <a href="#map">Photo map</a>
       <a href="#about">About</a>
       <a href="#contact">Contact</a>
       <a href="https://github.com/pthpth/photo-portfolio/issues/new?title=Portfolio%20feedback" title="Open a public GitHub feedback conversation">Feedback</a>
@@ -33,7 +34,10 @@
     <section class="page" id="photos" aria-label="Photos">
       <section class="album-index" id="album-index" aria-labelledby="albums-title">
         <h1 id="albums-title">Photographs from city streets, after dark, and farther out.</h1>
-        <h2 class="album-index-label">Albums</h2>
+        <div class="album-index-tools">
+          <h2 class="album-index-label">Albums</h2>
+          <a href="#map">Explore photo map ↗</a>
+        </div>
         <div class="album-grid" id="album-grid"></div>
       </section>
       <header class="album-heading" id="album-heading" hidden>
@@ -42,12 +46,23 @@
         <p class="album-description" id="album-description"></p>
       </header>
       <p id="arrange-status" class="visually-hidden" role="status"></p>
-      <div class="photo-stream" id="gallery" hidden>
-        <svg class="photo-thread" aria-hidden="true" focusable="false">
-          <path class="thread-outline"/>
-          <path class="thread-strand"/>
-          <path class="thread-stitches"/>
-        </svg>
+      <div class="photo-stream" id="gallery" hidden></div>
+    </section>
+    <section class="page map-page" id="map" aria-labelledby="map-title" hidden>
+      <header class="map-heading">
+        <div>
+          <h1 id="map-title" tabindex="-1">Photo map</h1>
+          <p>Explore <span id="map-count"></span> photographs by visual similarity.</p>
+        </div>
+        <a href="#photos">← Albums</a>
+      </header>
+      <div class="map-controls" aria-label="Photo map controls">
+        <button type="button" id="map-zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="map-fit">Fit</button>
+        <button type="button" id="map-zoom-in" aria-label="Zoom in">+</button>
+      </div>
+      <div class="map-viewport" id="map-viewport" tabindex="0" aria-label="Scrollable photo map">
+        <div class="map-board" id="map-board"></div>
       </div>
     </section>
     <section class="page text-page" id="blog" aria-labelledby="blog-title" hidden>
@@ -97,6 +112,15 @@
       </figcaption>
     </figure>
   </template>
+  <dialog class="map-dialog" id="map-dialog" aria-labelledby="map-photo-title">
+    <div class="map-dialog-head">
+      <h2 id="map-photo-title"></h2>
+      <form method="dialog"><button type="submit" aria-label="Close photo">Close</button></form>
+    </div>
+    <img id="map-photo" alt="">
+    <p id="map-caption"></p>
+    <div id="map-neighbors" class="map-neighbors"></div>
+  </dialog>
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="form">
       <h2 id="editor-title">Photo details</h2>
