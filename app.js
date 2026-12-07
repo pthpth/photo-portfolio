@@ -32,10 +32,17 @@ function detailsFor(photo) {
   };
 }
 
+const sampleCaptions = [
+  "Lorem ipsum dolor sit amet.",
+  "Aenean lacinia bibendum nulla sed consectetur.",
+  "Vestibulum id ligula porta felis euismod semper.",
+  "Donec ullamcorper nulla non metus auctor fringilla, sed posuere consectetur est at lobortis.",
+];
+
 function render(entry) {
   const details = detailsFor(entry.photo);
-  entry.figure.querySelector(".caption-line").textContent = details.caption || "Caption to come.";
-  entry.figure.querySelector(".place span").textContent = details.location || "Location to come";
+  entry.figure.querySelector(".caption-line").textContent = details.caption || sampleCaptions[entry.photo.id % sampleCaptions.length];
+  entry.figure.querySelector(".place span").textContent = details.location || "Lorem ipsum";
 }
 
 let entries = [];
@@ -535,6 +542,9 @@ function mountAlbum(album) {
   }
   entries = albumOrders.get(album).map(createEntry);
   $("#album-title").textContent = album.title;
+  const description = $("#album-description");
+  description.textContent = album.description || "";
+  description.hidden = !album.description;
   for (let i = 0; i < entries.length;) {
     const pair = i + 1 < entries.length && Math.random() < .65;
     const row = document.createElement("div");

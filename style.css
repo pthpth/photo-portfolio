@@ -212,3 +212,13 @@ body > .masthead {
   .album-composition img { height: clamp(5rem, 24vw, 9rem); }
 }
 #gallery[hidden], .editor-controls[hidden] { display: none; }
+
+.album-description {
+  width: fit-content; max-width: min(100%, 52ch); margin: .5rem 0 0; padding: .55rem .8rem;
+  border: 1px solid var(--reading-border); border-radius: .4rem; background: var(--reading-surface);
+}
+.sample-posts { margin-top: 1.5rem; border-top: 1px solid var(--reading-border); }
+.sample-posts details { padding-block: .8rem; border-bottom: 1px solid var(--reading-border); }
+.sample-posts summary { cursor: pointer; }
+.sample-posts summary span { font-weight: 600; }
+.sample-posts time { display: inline-block; margin-inline: .6rem; font: .72rem/1.4 ui-monospace, monospace; }

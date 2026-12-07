@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Selected photography by pthpth.">
   <title>pthpth — Photography</title>
-  <link rel="stylesheet" href="./style.css?v=photo-index-2">
+  <link rel="stylesheet" href="./style.css?v=sample-copy-1">
   <script defer src="./photos.js"></script>
-  <script defer src="./albums.js?v=photo-index-2"></script>
+  <script defer src="./albums.js?v=sample-copy-1"></script>
   <script defer src="./palettes.js"></script>
   <script defer src="./photo.js"></script>
   <script defer src="./vendor/d3.min.js"></script>
   <script defer src="./canvas-theme.js"></script>
-  <script defer src="./app.js?v=photo-index-2"></script>
+  <script defer src="./app.js?v=sample-copy-1"></script>
 </head>
 <body>
   <header class="masthead">
@@ -39,6 +39,7 @@
       <header class="album-heading" id="album-heading" hidden>
         <a href="#photos" class="album-back">← All albums</a>
         <h1 id="album-title" tabindex="-1"></h1>
+        <p class="album-description" id="album-description"></p>
       </header>
       <p id="arrange-status" class="visually-hidden" role="status"></p>
       <div class="photo-stream" id="gallery" hidden>
@@ -51,15 +52,35 @@
     </section>
     <section class="page text-page" id="blog" aria-labelledby="blog-title" hidden>
       <h1 id="blog-title">Blog</h1>
-      <p>No posts yet.</p>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus.</p>
+      <div class="sample-posts">
+        <details>
+          <summary><span>Lorem ipsum dolor sit amet</span><time datetime="2026-11-24">24 Nov 2026</time></summary>
+          <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec ullamcorper nulla non metus auctor fringilla. Aenean eu leo quam. Pellentesque ornare sem lacinia quam venenatis vestibulum.</p>
+          <p>Nullam quis risus eget urna mollis ornare vel eu leo. Curabitur blandit tempus porttitor. Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor.</p>
+        </details>
+        <details>
+          <summary><span>Vestibulum id ligula porta felis</span><time datetime="2026-11-12">12 Nov 2026</time></summary>
+          <p>Vestibulum id ligula porta felis euismod semper. Maecenas sed diam eget risus varius blandit sit amet non magna. Cras mattis consectetur purus sit amet fermentum.</p>
+        </details>
+        <details>
+          <summary><span>Aenean lacinia bibendum nulla</span><time datetime="2026-10-30">30 Oct 2026</time></summary>
+          <p>Aenean lacinia bibendum nulla sed consectetur. Sed posuere consectetur est at lobortis. Morbi leo risus, porta ac consectetur ac, vestibulum at eros.</p>
+        </details>
+      </div>
     </section>
     <section class="page text-page" id="about" aria-labelledby="about-title" hidden>
       <h1 id="about-title">About</h1>
-      <p>A photography portfolio by pthpth.</p>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas faucibus mollis interdum. Donec sed odio dui. Sed posuere consectetur est at lobortis.</p>
+      <h2>Curabitur blandit</h2>
+      <p>Nullam quis risus eget urna mollis ornare vel eu leo. Praesent commodo cursus magna, vel scelerisque nisl consectetur et. Aenean lacinia bibendum nulla sed consectetur.</p>
+      <p>Vivamus sagittis lacus vel augue laoreet rutrum faucibus dolor auctor. Donec id elit non mi porta gravida at eget metus.</p>
     </section>
     <section class="page text-page" id="contact" aria-labelledby="contact-title" hidden>
       <h1 id="contact-title">Contact</h1>
-      <p>Contact details coming soon.</p>
+      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce dapibus, tellus ac cursus commodo, tortor mauris condimentum nibh.</p>
+      <h2>Etiam porta</h2>
+      <p>Etiam porta sem malesuada magna mollis euismod. Integer posuere erat a ante venenatis dapibus posuere velit aliquet.</p>
     </section>
   </main>
   <footer>© pthpth</footer>
