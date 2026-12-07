@@ -144,3 +144,25 @@ dialog{width:min(430px,calc(100% - 2rem));border:1px solid var(--line);border-ra
 }
 .gallery-canvas .canvas figcaption { padding:.55rem .65rem; }
 .gallery-canvas .text-page { margin-block:1rem; padding:clamp(1rem,3vw,2rem); }
+
+/* Album index */
+.album-index, .album-heading { max-width: 1240px; margin-inline: auto; }
+.album-index { padding: clamp(1.1rem, 3.2vw, 3rem) clamp(.45rem, 2vw, 1.5rem) clamp(2rem, 4vw, 3.5rem); }
+.album-index > h1, .album-heading > h1 {
+  display: table; margin: 0 0 clamp(.9rem, 2vw, 1.5rem); padding: .2em .45em .26em;
+  font: 400 clamp(2.2rem, 5vw, 4.2rem)/1.08 var(--display-font);
+  background: #fcfaf4; color: #212522; border-radius: 8px;
+}
+.album-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 2.2vw, 2rem); }
+.album-card { display: block; overflow: hidden; background: #fcfaf4; border: 1px solid #252a2780; border-radius: 10px; box-shadow: 0 5px 0 #252a2726; }
+.album-card:hover { box-shadow: 0 8px 0 #252a2738; }
+.album-card > img { width: 100%; display: block; aspect-ratio: 1.65; object-fit: cover; background: #202422; }
+.album-card-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .28rem 1rem; padding: .85rem clamp(.8rem, 2vw, 1.5rem) 1rem; }
+.album-card-label h2 { margin: 0; font: 400 clamp(1.2rem, 2.45vw, 2rem)/1.2 var(--display-font); }
+.album-card-label span { color: #4f5451; white-space: nowrap; font-size: .95rem; }
+.album-heading { padding-block: .5rem 0; }
+.album-heading > h1 { margin-bottom: .3rem; font-size: clamp(1.8rem, 4vw, 3.2rem); }
+.album-back { display: inline-block; margin-bottom: .55rem; padding: .45rem .7rem; background: #fcfaf4; border-radius: 6px; }
+.album-back:hover { text-decoration: underline; }
+@media(max-width: 580px) { .album-grid { grid-template-columns: 1fr; } }
+#gallery[hidden], .editor-controls[hidden] { display: none; }

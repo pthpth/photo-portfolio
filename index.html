@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Selected photography by pthpth.">
   <title>pthpth — Photography</title>
-  <link rel="stylesheet" href="./style.css?v=center-photo-1">
+  <link rel="stylesheet" href="./style.css?v=albums-1">
   <script defer src="./photos.js"></script>
+  <script defer src="./albums.js"></script>
   <script defer src="./palettes.js"></script>
   <script defer src="./photo.js"></script>
   <script defer src="./vendor/d3.min.js"></script>
   <script defer src="./canvas-theme.js"></script>
-  <script defer src="./app.js?v=center-photo-1"></script>
+  <script defer src="./app.js?v=albums-1"></script>
 </head>
 <body>
   <header class="masthead">
@@ -23,15 +24,23 @@
       <a href="#contact">Contact</a>
       <a href="https://github.com/pthpth/photo-portfolio/issues/new?title=Portfolio%20feedback" title="Open a public GitHub feedback conversation">Feedback</a>
     </nav>
-    <div class="editor-controls">
+    <div class="editor-controls" hidden>
       <button id="edit" type="button">Edit details</button>
       <button id="reset-layout" type="button" hidden>Reset layout</button>
     </div>
   </header>
   <main>
     <section class="page" id="photos" aria-label="Photos">
+      <section class="album-index" id="album-index" aria-labelledby="albums-title">
+        <h1 id="albums-title">Albums</h1>
+        <div class="album-grid" id="album-grid"></div>
+      </section>
+      <header class="album-heading" id="album-heading" hidden>
+        <a href="#photos" class="album-back">← All albums</a>
+        <h1 id="album-title" tabindex="-1"></h1>
+      </header>
       <p id="arrange-status" class="visually-hidden" role="status"></p>
-      <div class="photo-stream" id="gallery">
+      <div class="photo-stream" id="gallery" hidden>
         <svg class="photo-thread" aria-hidden="true" focusable="false">
           <path class="thread-outline"/>
           <path class="thread-strand"/>

@@ -2,19 +2,6 @@ const $ = (selector) => document.querySelector(selector);
 const pages = [...document.querySelectorAll("main > .page")];
 const navigation = [...document.querySelectorAll(".site-nav a")];
 
-function showCurrentPage() {
-  const current = pages.find(page => "#" + page.id === location.hash)?.id ?? "photos";
-  for (const page of pages) page.hidden = page.id !== current;
-  for (const link of navigation) {
-    if (link.hash === "#" + current) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
-  $(".editor-controls").hidden = current !== "photos";
-}
-
-window.addEventListener("hashchange", showCurrentPage);
-showCurrentPage();
-
 const storageKey = "parth-portfolio-annotations-v2";
 const editor = $("#editor");
 const gallery = $("#gallery");
@@ -51,7 +38,9 @@ function render(entry) {
   entry.figure.querySelector(".place span").textContent = details.location || "Location to come";
 }
 
-const entries = window.d3.shuffle([...window.portfolioPhotos]).map((photo, index) => {
+let entries = [];
+
+function createEntry(photo, index) {
   const figure = template.content.firstElementChild.cloneNode(true);
   const button = figure.querySelector(".photo");
   const image = button.querySelector("img");
@@ -122,14 +111,6 @@ const entries = window.d3.shuffle([...window.portfolioPhotos]).map((photo, index
   });
   render(entry);
   return entry;
-});
-for (let i = 0; i < entries.length;) {
-  const pair = i + 1 < entries.length && Math.random() < .65;
-  const row = document.createElement("div");
-  row.className = pair ? "photo-row paired" : "photo-row";
-  row.append(entries[i++].figure);
-  if (pair) row.append(entries[i++].figure);
-  gallery.append(row);
 }
 
 function raisePhoto(entry) {
@@ -387,15 +368,13 @@ function queueThread() {
 }
 const observer = new ResizeObserver(queueThread);
 observer.observe(gallery);
-for (const {figure} of entries) observer.observe(figure);
 queueThread();
 
 const paper = document.documentElement;
-const d3 = window.d3;
 let themeFrame = 0;
 let activeThemeIndex = -1;
 
-const photoThemes = new Map(entries.map(({photo}) => [photo.id, window.themeForPhoto(photo)]));
+const photoThemes = new Map(window.portfolioPhotos.map(photo => [photo.id, window.themeForPhoto(photo)]));
 
 function measureThemes() {
   activeThemeIndex = -1;
@@ -407,7 +386,7 @@ function queueTheme() {
   themeFrame = requestAnimationFrame(() => {
     themeFrame = 0;
     if (zoomAnimations.length) return;
-    if ($("#photos").hidden || !gallery.clientWidth) {
+    if ($("#photos").hidden || gallery.hidden || !gallery.clientWidth) {
       activeThemeIndex = -1;
       paper.style.removeProperty("--paper-tint");
       paper.style.removeProperty("--grid-tint");
@@ -437,10 +416,8 @@ function queueTheme() {
 }
 
 const expandedSizeObserver = new ResizeObserver(fitExpandedPhoto);
-for (const {figure} of entries) expandedSizeObserver.observe(figure.querySelector("figcaption"));
 const themeObserver = new ResizeObserver(measureThemes);
 themeObserver.observe(gallery);
-for (const {figure} of entries) themeObserver.observe(figure);
 window.addEventListener("scroll", () => {
   queueTheme();
   if (drag?.moving) queuePlacement();
@@ -454,8 +431,7 @@ window.addEventListener("resize", () => {
   }
   measureThemes();
 });
-window.addEventListener("hashchange", measureThemes);
-measureThemes();
+
 
 $("#edit").setAttribute("aria-pressed", "false");
 $("#edit").addEventListener("click", (event) => {
@@ -483,3 +459,106 @@ $("#form").addEventListener("submit", (event) => {
   active.figure.classList.add("revealed");
   editor.close();
 });
+
+
+const photosById = new Map(window.portfolioPhotos.map(photo => [photo.id, photo]));
+const assigned = new Set(window.portfolioAlbums.flatMap(album => album.photos));
+const albums = window.portfolioAlbums.map(album => ({
+  ...album,
+  photos: album.photos.map(id => photosById.get(id)).filter(Boolean),
+})).filter(album => album.photos.length);
+const uncategorized = window.portfolioPhotos.filter(photo => !assigned.has(photo.id));
+if (uncategorized.length) {
+  albums.push({id: "other-photographs", title: "Other Photographs", photos: uncategorized});
+}
+
+const albumGrid = $("#album-grid");
+const albumCards = new Map();
+for (const album of albums) {
+  const cover = album.photos.find(photo => photo.id === album.cover) || album.photos[0];
+  const card = document.createElement("a");
+  card.className = "album-card";
+  card.href = "#photos/" + album.id;
+  const image = document.createElement("img");
+  image.src = cover.file;
+  image.alt = "";
+  image.decoding = "async";
+  const label = document.createElement("div");
+  label.className = "album-card-label";
+  const title = document.createElement("h2");
+  title.textContent = album.title;
+  const count = document.createElement("span");
+  count.textContent = album.photos.length + (album.photos.length === 1 ? " photo" : " photos");
+  label.append(title, count);
+  card.append(image, label);
+  albumGrid.append(card);
+  albumCards.set(album.id, card);
+}
+
+let currentAlbum;
+const albumOrders = new Map();
+function mountAlbum(album) {
+  if (album === currentAlbum) return;
+  for (const animation of zoomAnimations) animation.cancel();
+  zoomAnimations = [];
+  expanded = undefined;
+  drag = undefined;
+  cordTug = undefined;
+  suppressDragClick = undefined;
+  placementLayer = 0;
+  for (const {figure} of entries) {
+    observer.unobserve(figure);
+    themeObserver.unobserve(figure);
+    expandedSizeObserver.unobserve(figure.querySelector("figcaption"));
+  }
+  for (const row of gallery.querySelectorAll(".photo-row")) row.remove();
+  $("#reset-layout").hidden = true;
+  currentAlbum = album;
+  entries = [];
+  if (!album) return;
+  if (!albumOrders.has(album)) {
+    albumOrders.set(album, window.d3.shuffle([...album.photos]));
+  }
+  entries = albumOrders.get(album).map(createEntry);
+  $("#album-title").textContent = album.title;
+  for (let i = 0; i < entries.length;) {
+    const pair = i + 1 < entries.length && Math.random() < .65;
+    const row = document.createElement("div");
+    row.className = pair ? "photo-row paired" : "photo-row";
+    row.append(entries[i++].figure);
+    if (pair) row.append(entries[i++].figure);
+    gallery.append(row);
+  }
+  for (const {figure, edit} of entries) {
+    edit.hidden = !editing;
+    observer.observe(figure);
+    themeObserver.observe(figure);
+    expandedSizeObserver.observe(figure.querySelector("figcaption"));
+  }
+}
+
+function showCurrentPage(event) {
+  const [section, albumId] = location.hash.slice(1).split("/");
+  const current = pages.find(page => page.id === section)?.id ?? "photos";
+  const album = current === "photos" ? albums.find(item => item.id === albumId) : undefined;
+  const lastAlbum = currentAlbum;
+  for (const page of pages) page.hidden = page.id !== current;
+  for (const link of navigation) {
+    if (link.hash === "#" + current) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  $("#album-index").hidden = Boolean(album);
+  $("#album-heading").hidden = !album;
+  gallery.hidden = !album;
+  $(".editor-controls").hidden = !album;
+  mountAlbum(album);
+  document.title = (album ? album.title + " — " : "") + "pthpth — Photography";
+  if (event || album) window.scrollTo({top: 0, behavior: "instant"});
+  if (event && album) $("#album-title").focus({preventScroll: true});
+  else if (event && lastAlbum && current === "photos") albumCards.get(lastAlbum.id)?.focus({preventScroll: true});
+  queueThread();
+  measureThemes();
+}
+
+window.addEventListener("hashchange", showCurrentPage);
+showCurrentPage();
