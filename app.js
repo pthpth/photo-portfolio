@@ -479,10 +479,21 @@ for (const album of albums) {
   const card = document.createElement("a");
   card.className = "album-card";
   card.href = "#photos/" + album.id;
-  const image = document.createElement("img");
-  image.src = cover.file;
-  image.alt = "";
-  image.decoding = "async";
+  const composition = document.createElement("div");
+  composition.className = "album-composition";
+  const companion = album.photos.find(photo => photo.id === album.companion);
+  for (const [photo, style] of [[cover, "album-cover"], [companion, "album-companion"]]) {
+    if (!photo) continue;
+    const image = document.createElement("img");
+    image.className = style;
+    image.src = photo.file;
+    image.width = photo.width;
+    image.height = photo.height;
+    image.alt = "";
+    image.decoding = "async";
+    image.loading = albumCards.size < 2 ? "eager" : "lazy";
+    composition.append(image);
+  }
   const label = document.createElement("div");
   label.className = "album-card-label";
   const title = document.createElement("h2");
@@ -490,7 +501,7 @@ for (const album of albums) {
   const count = document.createElement("span");
   count.textContent = album.photos.length + (album.photos.length === 1 ? " photo" : " photos");
   label.append(title, count);
-  card.append(image, label);
+  card.append(composition, label);
   albumGrid.append(card);
   albumCards.set(album.id, card);
 }
@@ -547,6 +558,7 @@ function showCurrentPage(event) {
     if (link.hash === "#" + current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+  paper.classList.toggle("album-index-open", current === "photos" && !album);
   $("#album-index").hidden = Boolean(album);
   $("#album-heading").hidden = !album;
   gallery.hidden = !album;
