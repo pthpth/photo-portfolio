@@ -237,24 +237,30 @@ body > .masthead {
 .photo-map-open .masthead, .photo-map-open body > footer { background: #151613; border-color: #34372f; color: #e9eae1; }
 .photo-map-open .masthead span, .photo-map-open .masthead .site-nav a { color: #e9eae1; }
 .photo-map-open .masthead .site-nav a:hover { color: #151613; }
-.map-page { margin: auto; max-width: 1400px; padding: clamp(1rem, 3vw, 2.5rem) .3rem; }
-.map-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem 1rem; }
+.photo-map-open body { min-height: 100dvh; display: flex; flex-direction: column; }
+.photo-map-open main { padding: 0; display: flex; flex: 1; margin: 0; }
+.map-page { width: 100%; margin: 0; display: flex; flex-direction: column; }
+.photo-map-open body > footer { display: none; }
+.map-heading { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1.2rem; padding: clamp(.8rem, 2vw, 1.6rem) clamp(1rem, 4vw, 3.75rem); }
 .map-heading h1 { margin: 0; font: 500 clamp(2.35rem, 5vw, 4.8rem)/1 system-ui,sans-serif; letter-spacing: -.065em; }
+.map-heading p { margin: .3rem 0 0; }
+.map-heading a { margin-left: auto; }
 .map-heading p, .map-heading a { font: .73rem/1.5 ui-monospace,monospace; color: #c6c8bb; }
 .map-heading a { text-decoration: underline; text-underline-offset: .25em; }
-.map-controls { display: flex; justify-content: flex-end; gap: .35rem; margin: .5rem 0; }
+.map-controls { display: flex; justify-content: flex-end; gap: .35rem; }
 .map-controls button, .map-dialog button { min-height: 38px; background: #22241e; border-color: #52574a; color: #eef0e6; font: .77rem ui-monospace,monospace; }
 .map-controls button:disabled { opacity: .44; cursor: default; }
-.map-viewport { overflow: auto; border: 1px solid #41443a; max-height: 75dvh; background: #0c0e0b; }
+.map-viewport { position: relative; overflow: auto; flex: 1; min-height: 18rem; cursor: grab; }
+.map-viewport.is-panning { cursor: grabbing; }
 .map-board {
-  position: relative; isolation: isolate; aspect-ratio: 1000 / 650; width: var(--map-width, 100%);
+  position: absolute; inset: 0 auto auto 0; isolation: isolate; width: var(--map-size, 100%); height: var(--map-size, 100%);
   background: radial-gradient(circle,#8c948053 .6px,transparent 1px) center / 24px 24px;
 }
 .map-marker {
   position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center;
   width: 20px; height: 20px; padding: 0; border: 0; background: transparent; border-radius: 0;
 }
-.map-marker::before { content: ""; width: 6px; height: 6px; border: 1px solid #cdd4c0; background: #171b14; }
+.map-marker::before { content: ""; width: 6px; height: 6px; border: 1px solid #cdd4c0; background: #151613; }
 .map-marker:hover, .map-marker:focus-visible { z-index: 2; }
 .map-marker:hover::before, .map-marker:focus-visible::before { background: #ddedb7; }
 .map-preview {
@@ -263,7 +269,11 @@ body > .masthead {
 }
 .map-preview img { display: block; width: 100%; height: auto; max-height: 140px; object-fit: contain; }
 .map-preview span { display: block; padding: .3rem .45rem; font: .58rem ui-monospace,monospace; }
-.map-dialog { width: min(94vw, 53rem); max-height: 94dvh; background: #171913; color: #edf0e6; border: 1px solid #55594d; }
+.map-dialog {
+  width: 100%; max-width: none; max-height: 100dvh; margin: 0; inset: 0;
+  padding: clamp(1rem, 3vw, 2.5rem); background: #151613; color: #edf0e6; border: 0;
+}
+.map-dialog[open] { display: flex; flex-direction: column; }
 .map-dialog::backdrop { background: #050704c9; }
 .map-dialog-head { display:flex; justify-content:space-between; gap: 1rem; align-items:center; margin-bottom: .7rem; }
 .map-dialog-head h2 { margin:0; font: .83rem ui-monospace,monospace; overflow-wrap:anywhere; }
@@ -273,6 +283,11 @@ body > .masthead {
 .map-neighbors button { padding: .38rem .55rem; }
 @media (max-width: 650px) {
   .map-marker { width: 17px; height: 17px; }
-  .map-viewport { max-height: 67dvh; }
+  .map-heading a { margin-left: 0; }
+  .map-controls { margin-left: auto; }
 }
 .map-neighbors > span { width: 100%; font: .73rem/1.4 ui-monospace, monospace; color: #c6c8bb; }
+
+#gallery-ripples { display: none; position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+.album-view-open #gallery-ripples { display: block; }
+@media (prefers-reduced-motion: reduce) { .album-view-open #gallery-ripples { display: none; } }

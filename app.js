@@ -105,6 +105,7 @@ function createEntry(photo, index) {
     event.preventDefault();
     raisePhoto(entry);
     positionPhoto(entry, entry.x + dx, entry.y + dy);
+    galleryRipples.emit(entry.button.getBoundingClientRect(), .52);
   });
   edit.addEventListener("click", () => {
     active = entry;
@@ -143,7 +144,7 @@ function startPlacement(event, entry) {
     entry, pointer: event.pointerId, clientX: event.clientX, clientY: event.clientY,
     originX: photo.left - canvas.left - entry.x, originY: photo.top - canvas.top - entry.y,
     grabX: event.clientX - photo.left, grabY: event.clientY - photo.top,
-    startX: entry.x, startY: entry.y,
+    lastWake: -Infinity, wakeX: entry.x, wakeY: entry.y,
   };
 }
 
@@ -165,6 +166,12 @@ function applyPlacement() {
   const canvas = gallery.getBoundingClientRect();
   positionPhoto(drag.entry, drag.clientX - canvas.left - drag.grabX - drag.originX,
     drag.clientY - canvas.top - drag.grabY - drag.originY);
+  const {entry, lastWake, wakeX, wakeY} = drag;
+  const now = performance.now();
+  if (now - lastWake >= 145 && Math.hypot(entry.x - wakeX, entry.y - wakeY) >= 10) {
+    galleryRipples.emit(entry.button.getBoundingClientRect(), .57);
+    Object.assign(drag, {lastWake: now, wakeX: entry.x, wakeY: entry.y});
+  }
 }
 
 function endPlacement(event) {
@@ -178,7 +185,7 @@ function endPlacement(event) {
     drag.clientX = event.clientX;
     drag.clientY = event.clientY;
     applyPlacement();
-
+    galleryRipples.emit(drag.entry.button.getBoundingClientRect(), 1);
   }
   drag.entry.figure.classList.remove("dragging");
   $("#arrange-status").textContent = "Placed " + drag.entry.photo.alt;
@@ -219,7 +226,11 @@ function toggleExpanded(entry) {
     const newTop = anchor.button.getBoundingClientRect().top;
     window.scrollBy({top: newTop - Math.max(16, top), behavior: "instant"});
   }
-  if (animate) animateZoom(before, anchor);
+  if (animate) {
+    const impact = anchor.button.getBoundingClientRect();
+    animateZoom(before, anchor);
+    galleryRipples.emit(impact, expanded ? 1.12 : .78);
+  }
 }
 
 function fitExpandedPhoto() {
@@ -456,6 +467,7 @@ function showCurrentPage(event) {
   gallery.hidden = !album;
   paper.classList.toggle("album-view-open", Boolean(album));
   paper.classList.toggle("photo-map-open", current === "map");
+  if (lastAlbum !== album) galleryRipples.clear();
   if (!album) clearDotFocus();
   $(".editor-controls").hidden = !album;
   mountAlbum(album);

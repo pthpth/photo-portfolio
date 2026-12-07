@@ -64,13 +64,32 @@
     const x = oldWidth ? (viewport.scrollLeft + viewport.clientWidth / 2) / oldWidth : .5;
     const y = oldHeight ? (viewport.scrollTop + viewport.clientHeight / 2) / oldHeight : .5;
     scale = Math.max(1, Math.min(3.375, next));
-    board.style.setProperty("--map-width", scale * 100 + "%");
+    board.style.setProperty("--map-size", scale * 100 + "%");
     viewport.scrollLeft = center ? 0 : x * board.offsetWidth - viewport.clientWidth / 2;
     viewport.scrollTop = center ? 0 : y * board.offsetHeight - viewport.clientHeight / 2;
     zoomOut.disabled = scale === 1;
     zoomIn.disabled = scale === 3.375;
     preview.hidden = true;
   }
+
+  let pan;
+  viewport.addEventListener("pointerdown", event => {
+    if (scale === 1 || event.pointerType === "touch" || event.button !== 0 || event.target.closest("button")) return;
+    pan = {pointer: event.pointerId, x: event.clientX, y: event.clientY,
+      left: viewport.scrollLeft, top: viewport.scrollTop};
+    viewport.setPointerCapture(event.pointerId);
+    viewport.classList.add("is-panning");
+    preview.hidden = true;
+  });
+  viewport.addEventListener("pointermove", event => {
+    if (pan?.pointer !== event.pointerId) return;
+    viewport.scrollLeft = pan.left + pan.x - event.clientX;
+    viewport.scrollTop = pan.top + pan.y - event.clientY;
+  });
+  viewport.addEventListener("lostpointercapture", () => {
+    pan = undefined;
+    viewport.classList.remove("is-panning");
+  });
 
   for (const point of points) {
     const photo = photos.get(point.id);

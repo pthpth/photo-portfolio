@@ -5,16 +5,18 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Selected photography by pthpth.">
   <title>pthpth — Photography</title>
-  <link rel="stylesheet" href="./style.css?v=photo-map-1">
+  <link rel="stylesheet" href="./style.css?v=photo-motion-1">
   <script defer src="./photos.js"></script>
   <script defer src="./albums.js?v=photo-map-1"></script>
   <script defer src="./photo.js"></script>
   <script defer src="./vendor/d3.min.js"></script>
-  <script defer src="./app.js?v=photo-map-1"></script>
+  <script defer src="./gallery-ripples.js?v=photo-motion-1"></script>
+  <script defer src="./app.js?v=photo-motion-1"></script>
   <script defer src="./photo-map-data.js?v=photo-map-1"></script>
-  <script defer src="./photo-map.js?v=photo-map-1"></script>
+  <script defer src="./photo-map.js?v=photo-motion-1"></script>
 </head>
 <body>
+  <canvas id="gallery-ripples" aria-hidden="true"></canvas>
   <header class="masthead">
     <a class="wordmark" href="#photos">pthpth<span class="wordmark-type">Photography</span></a>
     <nav class="site-nav" aria-label="Main navigation">
@@ -55,12 +57,12 @@
           <p>Explore <span id="map-count"></span> photographs by visual similarity.</p>
         </div>
         <a href="#photos">← Albums</a>
-      </header>
       <div class="map-controls" aria-label="Photo map controls">
         <button type="button" id="map-zoom-out" aria-label="Zoom out">−</button>
         <button type="button" id="map-fit">Fit</button>
         <button type="button" id="map-zoom-in" aria-label="Zoom in">+</button>
       </div>
+      </header>
       <div class="map-viewport" id="map-viewport" tabindex="0" aria-label="Scrollable photo map">
         <div class="map-board" id="map-board"></div>
       </div>
