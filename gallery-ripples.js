@@ -4,6 +4,7 @@ const galleryRipples = (() => {
   const context = canvas.getContext("2d");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const spacing = 17;
+  const lifetime = 1850;
   const pulses = [];
   let frame = 0;
 
@@ -35,10 +36,10 @@ const galleryRipples = (() => {
     }
     context.setTransform(resolution, 0, 0, resolution, 0, 0);
     context.clearRect(0, 0, width, height);
-    const active = pulses.filter(pulse => now - pulse.start < 1300).map(pulse => {
-      const age = Math.max(0, now - pulse.start) / 1300;
+    const active = pulses.filter(pulse => now - pulse.start < lifetime).map(pulse => {
+      const age = Math.max(0, now - pulse.start) / lifetime;
       return {...pulse, x: pulse.x - scrollX, y: pulse.y - scrollY,
-        front: age * (pulse.strength > .7 ? 300 : 205), fade: (1 - age) ** 1.2 * pulse.strength};
+        front: 23 + age * (pulse.strength > .7 ? 365 : 240), fade: (1 - age) ** .95 * pulse.strength};
     });
     if (!active.length) { pulses.length = 0; return; }
     const left = Math.max(0, Math.floor(Math.min(...active.map(p => p.x - p.w - p.front - 22)) / spacing) * spacing);
@@ -57,19 +58,35 @@ const galleryRipples = (() => {
           if (distance === 0 || lag < -20 || lag > 104) continue;
           const envelope = lag < 0 ? 1 + lag / 20 : 1 - lag / 104;
           const wave = Math.cos(lag * .13) * envelope * p.fade;
-          dx += nx / distance * wave * 14;
-          dy += ny / distance * wave * 14;
+          dx += nx / distance * wave * 21;
+          dy += ny / distance * wave * 21;
           crest += Math.abs(wave);
         }
         if (crest < .075) continue;
         // Cover the static dot before moving it along the wave normal.
         context.fillStyle = "#f5f5f1";
         context.fillRect(x - 2, y - 2, 4, 4);
-        context.fillStyle = "rgba(52,76,81," + Math.min(.9, .42 + crest * .48) + ")";
+        context.fillStyle = "rgba(52,76,81," + Math.min(.98, .48 + crest * .58) + ")";
         context.beginPath();
-        context.arc(x + Math.max(-13, Math.min(13, dx)), y + Math.max(-13, Math.min(13, dy)),
-          .7 + Math.min(2, crest * 2.1), 0, Math.PI * 2);
+        context.arc(x + Math.max(-17, Math.min(17, dx)), y + Math.max(-17, Math.min(17, dy)),
+          .85 + Math.min(2.75, crest * 2.7), 0, Math.PI * 2);
         context.fill();
+      }
+    }
+    // Draw the crest and trailing rings so the wave reads even between grid dots.
+    for (const pulse of active) {
+      for (let ring = 0; ring < 3; ring += 1) {
+        const radius = pulse.front - ring * 34;
+        if (radius <= 0) continue;
+        context.beginPath();
+        context.roundRect(
+          pulse.x - pulse.w - radius, pulse.y - pulse.h - radius,
+          2 * (pulse.w + radius), 2 * (pulse.h + radius), radius,
+        );
+        const appear = Math.min(1, radius / 23);
+        context.lineWidth = ring === 0 ? 1.8 : 1.2;
+        context.strokeStyle = "rgba(40,78,91," + ((.51 - ring * .12) * pulse.fade * appear) + ")";
+        context.stroke();
       }
     }
     frame = requestAnimationFrame(draw);

@@ -38,9 +38,13 @@ const sampleCaptions = [
   "Donec ullamcorper nulla non metus auctor fringilla, sed posuere consectetur est at lobortis.",
 ];
 
+function sampleCaptionFor(photo) {
+  return sampleCaptions[photo.id % sampleCaptions.length];
+}
+
 function render(entry) {
   const details = detailsFor(entry.photo);
-  entry.figure.querySelector(".caption-line").textContent = details.caption || sampleCaptions[entry.photo.id % sampleCaptions.length];
+  entry.figure.querySelector(".caption-line").textContent = details.caption || sampleCaptionFor(entry.photo);
   entry.figure.querySelector(".place span").textContent = details.location || "Lorem ipsum";
 }
 

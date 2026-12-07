@@ -20,16 +20,28 @@
   const previewTitle = document.createElement("span");
   preview.append(previewImage, previewTitle);
 
-  function showPreview(point, photo) {
+  function showPreview(marker, photo) {
     if (dialog.open) return;
+    const detail = detailsFor(photo);
+    previewTitle.textContent = detail.caption || detail.location || sampleCaptionFor(photo);
     previewImage.src = photo.file;
-    previewTitle.textContent = photo.name;
-    const x = point.x / 10;
-    const y = point.y / 6.5;
-    preview.style.left = x + "%";
-    preview.style.top = y + "%";
-    preview.style.transform = `translate(${x > 66 ? "calc(-100% - 12px)" : "12px"}, ${y > 66 ? "-100%" : "0"})`;
+    previewImage.style.aspectRatio = photo.width + " / " + photo.height;
     preview.hidden = false;
+
+    const bounds = viewport.getBoundingClientRect();
+    const point = marker.getBoundingClientRect();
+    const gutter = 8;
+    const left = Math.max(0, bounds.left) + gutter;
+    const right = Math.min(innerWidth, bounds.left + viewport.clientWidth) - gutter;
+    const top = Math.max(0, bounds.top) + gutter;
+    const bottom = Math.min(innerHeight, bounds.top + viewport.clientHeight) - gutter;
+    preview.style.maxWidth = Math.max(0, right - left) + "px";
+    preview.style.maxHeight = Math.max(0, bottom - top) + "px";
+    const {width, height} = preview.getBoundingClientRect();
+    const beside = point.right + gutter + width <= right
+      ? point.right + gutter : point.left - gutter - width;
+    preview.style.left = Math.max(left, Math.min(beside, right - width)) + "px";
+    preview.style.top = Math.max(top, Math.min(point.top, bottom - height)) + "px";
   }
 
   function openPhoto(id) {
@@ -37,9 +49,11 @@
     const image = byId("map-photo");
     image.src = photo.file;
     image.alt = photo.alt;
-    byId("map-photo-title").textContent = photo.name;
     const detail = detailsFor(photo);
-    byId("map-caption").textContent = [detail.caption, detail.location].filter(Boolean).join(" · ");
+    byId("map-photo-title").textContent = detail.caption || detail.location || sampleCaptionFor(photo);
+    const caption = byId("map-caption");
+    caption.textContent = detail.caption && detail.location ? detail.location : "";
+    caption.hidden = !caption.textContent;
     const nearby = byId("map-neighbors");
     const label = document.createElement("span");
     label.textContent = "Similar photos";
@@ -99,18 +113,22 @@
     marker.style.left = point.x / 10 + "%";
     marker.style.top = point.y / 6.5 + "%";
     marker.setAttribute("aria-label", `View ${photo.name}: ${photo.alt}`);
-    marker.addEventListener("pointerenter", () => showPreview(point, photo));
-    marker.addEventListener("focus", () => showPreview(point, photo));
+    marker.addEventListener("pointerenter", () => showPreview(marker, photo));
+    marker.addEventListener("focus", () => showPreview(marker, photo));
     marker.addEventListener("pointerleave", () => { preview.hidden = true; });
     marker.addEventListener("blur", () => { preview.hidden = true; });
     marker.addEventListener("click", () => openPhoto(point.id));
     board.append(marker);
   }
-  board.append(preview);
+  document.body.append(preview);
+  const hidePreview = () => { preview.hidden = true; };
+  viewport.addEventListener("scroll", hidePreview, {passive: true});
+  window.addEventListener("scroll", hidePreview, {passive: true});
+  window.addEventListener("resize", hidePreview);
   byId("map-count").textContent = points.length;
   zoomIn.addEventListener("click", () => resizeMap(scale * 1.5));
   zoomOut.addEventListener("click", () => resizeMap(scale / 1.5));
   fit.addEventListener("click", () => resizeMap(1, true));
-  window.addEventListener("hashchange", () => { preview.hidden = true; });
+  window.addEventListener("hashchange", hidePreview);
   resizeMap(1, true);
 })();
