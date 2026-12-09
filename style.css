@@ -256,12 +256,12 @@ body > .masthead {
 .map-viewport {
   position: relative; overflow: auto; flex: 1; min-height: 20rem; cursor: grab;
   border-top: 1px solid #2b2c2e; background: #161617;
-  display: grid; place-items: center; padding: clamp(.75rem, 2.5vw, 2.25rem);
+  display: flex; padding: clamp(.75rem, 2.5vw, 2.25rem);
 }
 .map-viewport.is-panning { cursor: grabbing; }
 .map-board {
-  position: relative; isolation: isolate;
-  width: var(--map-size, 100%); max-width: calc(var(--map-size, 100%) * 1.15);
+  position: relative; isolation: isolate; margin: auto;
+  width: var(--map-size, 100%);
   aspect-ratio: 260 / 132;
   background: #1b1c1e;
   box-shadow: 0 24px 64px #00000090, 0 0 0 1px #2f3033;

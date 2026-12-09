@@ -386,29 +386,42 @@
     if (!dialog.open) dialog.showModal();
   }
 
-  const focusX = locations.length
-    ? locations.reduce((sum, loc) => sum + (loc.lon + 180) / 360, 0) / locations.length
-    : 0.5;
-  const focusY = locations.length
-    ? locations.reduce((sum, loc) => sum + (world.latMax - loc.lat) / (world.latMax - world.latMin), 0) / locations.length
-    : 0.5;
+  const xs = locations.map(loc => (loc.lon + 180) / 360);
+  const ys = locations.map(loc => (world.latMax - loc.lat) / (world.latMax - world.latMin));
+  const minX = xs.length ? Math.min(...xs) : 0.5;
+  const maxX = xs.length ? Math.max(...xs) : 0.5;
+  const minY = ys.length ? Math.min(...ys) : 0.5;
+  const maxY = ys.length ? Math.max(...ys) : 0.5;
+  const focusX = (minX + maxX) / 2;
+  const focusY = (minY + maxY) / 2;
+  const focusScale = xs.length
+    ? Math.max(2.6, Math.min(4.2, 0.62 / Math.max(maxX - minX, maxY - minY, 0.08)))
+    : 1;
+  const maxScale = 5;
 
-  function resizeMap(next, center = false) {
+  function resizeMap(next, center = false, targetX, targetY) {
     const oldWidth = board.offsetWidth;
     const oldHeight = board.offsetHeight;
-    const x = scale === 1 && next > 1
+    const x = targetX ?? (scale === 1 && next > 1
       ? focusX
-      : (oldWidth ? (viewport.scrollLeft + viewport.clientWidth / 2) / oldWidth : focusX);
-    const y = scale === 1 && next > 1
+      : (oldWidth ? (viewport.scrollLeft + viewport.clientWidth / 2) / oldWidth : focusX));
+    const y = targetY ?? (scale === 1 && next > 1
       ? focusY
-      : (oldHeight ? (viewport.scrollTop + viewport.clientHeight / 2) / oldHeight : focusY);
-    scale = Math.max(1, Math.min(3.375, next));
+      : (oldHeight ? (viewport.scrollTop + viewport.clientHeight / 2) / oldHeight : focusY));
+    scale = Math.max(1, Math.min(maxScale, next));
     board.style.setProperty("--map-size", scale * 100 + "%");
-    viewport.scrollLeft = center ? 0 : x * board.offsetWidth - viewport.clientWidth / 2;
-    viewport.scrollTop = center ? 0 : y * board.offsetHeight - viewport.clientHeight / 2;
+    viewport.scrollLeft = center ? 0 : Math.max(0, x * board.offsetWidth - viewport.clientWidth / 2);
+    viewport.scrollTop = center ? 0 : Math.max(0, y * board.offsetHeight - viewport.clientHeight / 2);
     zoomOut.disabled = scale === 1;
-    zoomIn.disabled = scale === 3.375;
+    zoomIn.disabled = scale === maxScale;
     hideCarousel();
+  }
+
+  function focusRegion() {
+    if (byId("map").hidden) return;
+    requestAnimationFrame(() => {
+      if (!byId("map").hidden) resizeMap(focusScale, false, focusX, focusY);
+    });
   }
 
   let pan;
@@ -497,6 +510,10 @@
       hideCarousel();
     }
   });
-  window.addEventListener("hashchange", hideCarousel);
-  resizeMap(1, true);
+  window.addEventListener("hashchange", () => {
+    hideCarousel();
+    focusRegion();
+  });
+  if (!byId("map").hidden) focusRegion();
+  else resizeMap(1, true);
 })();
