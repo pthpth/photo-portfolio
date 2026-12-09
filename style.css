@@ -263,7 +263,7 @@ body > .masthead {
   position: relative; isolation: isolate;
   width: var(--map-size, 100%); max-width: calc(var(--map-size, 100%) * 1.15);
   aspect-ratio: 160 / 82;
-  background: #e2ddd5;
+  background: #1b1c1e;
   box-shadow: 0 24px 64px #00000090, 0 0 0 1px #2f3033;
   flex: none;
 }

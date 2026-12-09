@@ -62,34 +62,65 @@
       }
     }
 
-    // Warm stone parchment base
-    ctx.fillStyle = "#e2ddd5";
+    const pinCells = locations.map(loc => ({
+      col: ((loc.lon + 180) / 360) * cols,
+      row: ((world.latMax - loc.lat) / (world.latMax - world.latMin)) * rows,
+    }));
+
+    // Dark unlit base for areas without geo-tagged photos
+    ctx.fillStyle = "#1b1c1e";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Draw contour bands and cerulean-blue land pixels
+    // Draw lit Cosmos regions around pins, stepped transition, and muted unlit areas
+    const litMask = new Uint8Array(cols * rows);
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        const d = dist[r * cols + c];
+        const idx = r * cols + c;
+        const d = dist[idx];
         const x = c * cell;
         const y = r * cell;
-        if (d === 0) {
-          ctx.fillStyle = "#349be1";
+
+        let minPinDist = Infinity;
+        for (const pin of pinCells) {
+          let dx = Math.abs(c + 0.5 - pin.col);
+          if (dx > cols / 2) dx = cols - dx;
+          const dy = r + 0.5 - pin.row;
+          const distToPin = Math.hypot(dx, dy);
+          if (distToPin < minPinDist) minPinDist = distToPin;
+        }
+
+        const hash = (Math.imul(r + 17, 73856093) ^ Math.imul(c + 31, 19349663)) >>> 0;
+        const jitter = ((hash % 100) / 100 - 0.5) * 2.2;
+        const effectiveDist = minPinDist + jitter;
+
+        if (effectiveDist <= 9.5) {
+          litMask[idx] = 2;
+          if (d === 0) {
+            ctx.fillStyle = "#349be1";
+          } else if (d === 1 || d === 2) {
+            ctx.fillStyle = "#d6d1c8";
+          } else if (d === 4 || d === 5) {
+            ctx.fillStyle = "#dbd6cd";
+          } else {
+            ctx.fillStyle = "#e2ddd5";
+          }
           ctx.fillRect(x, y, cell, cell);
-        } else if (d === 1 || d === 2) {
-          ctx.fillStyle = "#d6d1c8";
+        } else if (effectiveDist <= 13.0) {
+          litMask[idx] = 1;
+          ctx.fillStyle = d === 0 ? "#2b5573" : "#494743";
           ctx.fillRect(x, y, cell, cell);
-        } else if (d === 4 || d === 5) {
-          ctx.fillStyle = "#dbd6cd";
+        } else if (d === 0) {
+          ctx.fillStyle = "#27292c";
           ctx.fillRect(x, y, cell, cell);
         }
       }
     }
 
-    // Fine architectural gridlines across parchment and land
+    // Fine architectural gridlines
     ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(226, 221, 213, 0.035)";
     for (let c = 0; c <= cols; c++) {
       const x = c * cell + 0.5;
-      ctx.strokeStyle = "rgba(22, 22, 23, 0.045)";
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, canvas.height);
@@ -97,18 +128,29 @@
     }
     for (let r = 0; r <= rows; r++) {
       const y = r * cell + 0.5;
-      ctx.strokeStyle = "rgba(22, 22, 23, 0.045)";
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(canvas.width, y);
       ctx.stroke();
     }
 
-    // Crisp light gridlines over blue land cells (matching Cosmos artwork)
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+    // Cell outlines over lit parchment, active blue land, and unlit land silhouettes
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        if (dist[r * cols + c] === 0) {
+        const idx = r * cols + c;
+        const lit = litMask[idx];
+        const isLandCell = dist[idx] === 0;
+        if (lit === 2 && isLandCell) {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+          ctx.strokeRect(c * cell + 0.5, r * cell + 0.5, cell - 1, cell - 1);
+        } else if (lit === 2) {
+          ctx.strokeStyle = "rgba(22, 22, 23, 0.05)";
+          ctx.strokeRect(c * cell + 0.5, r * cell + 0.5, cell - 1, cell - 1);
+        } else if (lit === 1 && isLandCell) {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+          ctx.strokeRect(c * cell + 0.5, r * cell + 0.5, cell - 1, cell - 1);
+        } else if (isLandCell) {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
           ctx.strokeRect(c * cell + 0.5, r * cell + 0.5, cell - 1, cell - 1);
         }
       }
