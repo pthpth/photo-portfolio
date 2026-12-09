@@ -24,6 +24,8 @@
     if (dialog.open) return;
     const detail = detailsFor(photo);
     previewTitle.textContent = detail.caption || detail.location || sampleCaptionFor(photo);
+    previewImage.width = photo.width;
+    previewImage.height = photo.height;
     previewImage.src = photo.file;
     previewImage.style.aspectRatio = photo.width + " / " + photo.height;
     preview.hidden = false;
