@@ -11,66 +11,6 @@
   const fit = byId("map-fit");
   let scale = 1;
 
-  const svgNS = "http://www.w3.org/2000/svg";
-  const linksSvg = document.createElementNS(svgNS, "svg");
-  linksSvg.setAttribute("class", "map-links");
-  linksSvg.setAttribute("viewBox", "0 0 1000 650");
-  linksSvg.setAttribute("preserveAspectRatio", "none");
-  linksSvg.setAttribute("aria-hidden", "true");
-  const baseLinks = document.createElementNS(svgNS, "g");
-  const activeLinks = document.createElementNS(svgNS, "g");
-  linksSvg.append(baseLinks, activeLinks);
-  board.append(linksSvg);
-
-  const seenEdges = new Set();
-  for (const point of points) {
-    for (const neighborId of point.nearby.slice(0, 2)) {
-      const target = pointById.get(neighborId);
-      if (!target) continue;
-      const key = point.id < neighborId ? `${point.id}-${neighborId}` : `${neighborId}-${point.id}`;
-      if (seenEdges.has(key)) continue;
-      seenEdges.add(key);
-      const line = document.createElementNS(svgNS, "line");
-      line.setAttribute("class", "map-edge");
-      line.setAttribute("x1", point.x);
-      line.setAttribute("y1", point.y);
-      line.setAttribute("x2", target.x);
-      line.setAttribute("y2", target.y);
-      line.setAttribute("vector-effect", "non-scaling-stroke");
-      baseLinks.append(line);
-    }
-  }
-
-  const markerById = new Map();
-  let highlightedMarkers = [];
-
-  function clearNeighbors() {
-    activeLinks.replaceChildren();
-    for (const m of highlightedMarkers) m.classList.remove("is-neighbor");
-    highlightedMarkers = [];
-  }
-
-  function highlightNeighbors(point) {
-    clearNeighbors();
-    for (const neighborId of point.nearby) {
-      const target = pointById.get(neighborId);
-      if (!target) continue;
-      const line = document.createElementNS(svgNS, "line");
-      line.setAttribute("class", "map-edge-active");
-      line.setAttribute("x1", point.x);
-      line.setAttribute("y1", point.y);
-      line.setAttribute("x2", target.x);
-      line.setAttribute("y2", target.y);
-      line.setAttribute("vector-effect", "non-scaling-stroke");
-      activeLinks.append(line);
-      const neighborMarker = markerById.get(neighborId);
-      if (neighborMarker) {
-        neighborMarker.classList.add("is-neighbor");
-        highlightedMarkers.push(neighborMarker);
-      }
-    }
-  }
-
   const preview = document.createElement("div");
   preview.className = "map-preview";
   preview.hidden = true;
@@ -80,9 +20,8 @@
   const previewTitle = document.createElement("span");
   preview.append(previewImage, previewTitle);
 
-  function showPreview(marker, photo, pointData) {
+  function showPreview(marker, photo) {
     if (dialog.open) return;
-    highlightNeighbors(pointData);
     const detail = detailsFor(photo);
     previewTitle.textContent = detail.caption || detail.location || sampleCaptionFor(photo);
     previewImage.width = photo.width;
@@ -179,18 +118,16 @@
     marker.style.left = point.x / 10 + "%";
     marker.style.top = point.y / 6.5 + "%";
     marker.setAttribute("aria-label", `View ${photo.name}: ${photo.alt}`);
-    marker.addEventListener("pointerenter", () => showPreview(marker, photo, point));
-    marker.addEventListener("focus", () => showPreview(marker, photo, point));
+    marker.addEventListener("pointerenter", () => showPreview(marker, photo));
+    marker.addEventListener("focus", () => showPreview(marker, photo));
     marker.addEventListener("pointerleave", hidePreview);
     marker.addEventListener("blur", hidePreview);
     marker.addEventListener("click", () => openPhoto(point.id));
-    markerById.set(point.id, marker);
     board.append(marker);
   }
   document.body.append(preview);
   function hidePreview() {
     preview.hidden = true;
-    clearNeighbors();
   }
   viewport.addEventListener("scroll", hidePreview, {passive: true});
   window.addEventListener("scroll", hidePreview, {passive: true});
