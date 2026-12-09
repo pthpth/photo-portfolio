@@ -80,6 +80,8 @@ dialog{width:min(430px,calc(100% - 2rem));border:1px solid var(--line);border-ra
 }
 .editor-controls { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
 .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.skip-link { position:fixed; top:-100%; left:1rem; z-index:100; background:#232523; color:#fff; padding:.55rem .9rem; border-radius:5px; font-size:.9rem; }
+.skip-link:focus { top:1rem; }
 .photo { cursor:grab; touch-action:pan-y pinch-zoom; user-select:none; }
 .dragging .photo { cursor:grabbing; }
 #reset-layout { background:none; font-size:.85rem; }

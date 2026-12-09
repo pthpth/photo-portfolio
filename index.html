@@ -16,6 +16,7 @@
   <script defer src="./photo-map.js?v=map-caption-1"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <div id="gallery-ripples" aria-hidden="true"></div>
   <header class="masthead">
     <a class="wordmark" href="#photos">pthpth<span class="wordmark-type">Photography</span></a>
@@ -32,7 +33,7 @@
       <button id="reset-layout" type="button" hidden>Reset layout</button>
     </div>
   </header>
-  <main>
+  <main id="main" tabindex="-1">
     <section class="page" id="photos" aria-label="Photos">
       <section class="album-index" id="album-index" aria-labelledby="albums-title">
         <h1 id="albums-title">Photographs from city streets, after dark, and farther out.</h1>

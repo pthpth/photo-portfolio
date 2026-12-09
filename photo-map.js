@@ -47,6 +47,8 @@
   function openPhoto(id) {
     const photo = photos.get(id);
     const image = byId("map-photo");
+    image.width = photo.width;
+    image.height = photo.height;
     image.src = photo.file;
     image.alt = photo.alt;
     const detail = detailsFor(photo);
@@ -129,6 +131,22 @@
   zoomIn.addEventListener("click", () => resizeMap(scale * 1.5));
   zoomOut.addEventListener("click", () => resizeMap(scale / 1.5));
   fit.addEventListener("click", () => resizeMap(1, true));
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog) dialog.close();
+  });
+  document.addEventListener("keydown", event => {
+    if (byId("map").hidden || dialog.open || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      resizeMap(scale * 1.5);
+    } else if (event.key === "-") {
+      event.preventDefault();
+      resizeMap(scale / 1.5);
+    } else if (event.key === "0") {
+      event.preventDefault();
+      resizeMap(1, true);
+    }
+  });
   window.addEventListener("hashchange", hidePreview);
   resizeMap(1, true);
 })();

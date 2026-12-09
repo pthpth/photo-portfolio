@@ -286,8 +286,19 @@ function animateZoom(before, anchor) {
   });
 }
 
-gallery.addEventListener("keydown", event => {
-  if (event.key === "Escape" && expanded) toggleExpanded(expanded);
+document.addEventListener("keydown", event => {
+  if (!expanded || editor.open || $("#map-dialog").open) return;
+  if (event.key === "Escape") {
+    toggleExpanded(expanded);
+  } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    if (entries.length < 2) return;
+    event.preventDefault();
+    const index = entries.indexOf(expanded);
+    const delta = event.key === "ArrowLeft" ? -1 : 1;
+    const next = entries[(index + delta + entries.length) % entries.length];
+    toggleExpanded(next);
+    next.button.focus({preventScroll: true});
+  }
 });
 
 $("#reset-layout").addEventListener("click", () => {
@@ -328,6 +339,9 @@ $("#edit").addEventListener("click", (event) => {
   for (const {edit} of entries) edit.hidden = !editing;
 });
 $("#cancel").addEventListener("click", () => editor.close());
+editor.addEventListener("click", event => {
+  if (event.target === editor) editor.close();
+});
 $("#form").addEventListener("submit", (event) => {
   event.preventDefault();
   const next = {...annotations, [active.photo.id]: {
@@ -405,9 +419,7 @@ function mountAlbum(album) {
   drag = undefined;
   suppressDragClick = undefined;
   placementLayer = 0;
-  for (const {figure} of entries) {
-    expandedSizeObserver.unobserve(figure.querySelector("figcaption"));
-  }
+  expandedSizeObserver.disconnect();
   for (const row of gallery.querySelectorAll(".photo-row")) row.remove();
   $("#reset-layout").hidden = true;
   currentAlbum = album;
