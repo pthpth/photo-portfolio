@@ -46,7 +46,7 @@
     while (head < queue.length) {
       const idx = queue[head++];
       const d = dist[idx];
-      if (d >= 7) continue;
+      if (d >= 10) continue;
       const r = (idx / cols) | 0;
       const c = idx - r * cols;
       for (const delta of dirs) {
@@ -90,22 +90,22 @@
         }
 
         const hash = (Math.imul(r + 17, 73856093) ^ Math.imul(c + 31, 19349663)) >>> 0;
-        const jitter = ((hash % 100) / 100 - 0.5) * 1.6;
+        const jitter = ((hash % 100) / 100 - 0.5) * 2.4;
         const effectiveDist = minPinDist + jitter;
 
-        if (effectiveDist <= 5.5) {
+        if (effectiveDist <= 9.0) {
           litMask[idx] = 2;
           if (d === 0) {
             ctx.fillStyle = "#349be1";
-          } else if (d === 1 || d === 2) {
+          } else if (d >= 1 && d <= 3) {
             ctx.fillStyle = "#d6d1c8";
-          } else if (d === 4 || d === 5) {
+          } else if (d >= 5 && d <= 7) {
             ctx.fillStyle = "#dbd6cd";
           } else {
             ctx.fillStyle = "#e2ddd5";
           }
           ctx.fillRect(x, y, cell, cell);
-        } else if (effectiveDist <= 8.0) {
+        } else if (effectiveDist <= 13.0) {
           litMask[idx] = 1;
           ctx.fillStyle = d === 0 ? "#2b5573" : "#494743";
           ctx.fillRect(x, y, cell, cell);
