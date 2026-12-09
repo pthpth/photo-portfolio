@@ -11,6 +11,66 @@
   const fit = byId("map-fit");
   let scale = 1;
 
+  const svgNS = "http://www.w3.org/2000/svg";
+  const linksSvg = document.createElementNS(svgNS, "svg");
+  linksSvg.setAttribute("class", "map-links");
+  linksSvg.setAttribute("viewBox", "0 0 1000 650");
+  linksSvg.setAttribute("preserveAspectRatio", "none");
+  linksSvg.setAttribute("aria-hidden", "true");
+  const baseLinks = document.createElementNS(svgNS, "g");
+  const activeLinks = document.createElementNS(svgNS, "g");
+  linksSvg.append(baseLinks, activeLinks);
+  board.append(linksSvg);
+
+  const seenEdges = new Set();
+  for (const point of points) {
+    for (const neighborId of point.nearby.slice(0, 2)) {
+      const target = pointById.get(neighborId);
+      if (!target) continue;
+      const key = point.id < neighborId ? `${point.id}-${neighborId}` : `${neighborId}-${point.id}`;
+      if (seenEdges.has(key)) continue;
+      seenEdges.add(key);
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("class", "map-edge");
+      line.setAttribute("x1", point.x);
+      line.setAttribute("y1", point.y);
+      line.setAttribute("x2", target.x);
+      line.setAttribute("y2", target.y);
+      line.setAttribute("vector-effect", "non-scaling-stroke");
+      baseLinks.append(line);
+    }
+  }
+
+  const markerById = new Map();
+  let highlightedMarkers = [];
+
+  function clearNeighbors() {
+    activeLinks.replaceChildren();
+    for (const m of highlightedMarkers) m.classList.remove("is-neighbor");
+    highlightedMarkers = [];
+  }
+
+  function highlightNeighbors(point) {
+    clearNeighbors();
+    for (const neighborId of point.nearby) {
+      const target = pointById.get(neighborId);
+      if (!target) continue;
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("class", "map-edge-active");
+      line.setAttribute("x1", point.x);
+      line.setAttribute("y1", point.y);
+      line.setAttribute("x2", target.x);
+      line.setAttribute("y2", target.y);
+      line.setAttribute("vector-effect", "non-scaling-stroke");
+      activeLinks.append(line);
+      const neighborMarker = markerById.get(neighborId);
+      if (neighborMarker) {
+        neighborMarker.classList.add("is-neighbor");
+        highlightedMarkers.push(neighborMarker);
+      }
+    }
+  }
+
   const preview = document.createElement("div");
   preview.className = "map-preview";
   preview.hidden = true;
@@ -20,30 +80,32 @@
   const previewTitle = document.createElement("span");
   preview.append(previewImage, previewTitle);
 
-  function showPreview(marker, photo) {
+  function showPreview(marker, photo, pointData) {
     if (dialog.open) return;
+    highlightNeighbors(pointData);
     const detail = detailsFor(photo);
     previewTitle.textContent = detail.caption || detail.location || sampleCaptionFor(photo);
     previewImage.width = photo.width;
     previewImage.height = photo.height;
     previewImage.src = photo.file;
-    previewImage.style.aspectRatio = photo.width + " / " + photo.height;
+    previewImage.style.aspectRatio = String(Math.max(0.875, photo.width / photo.height));
     preview.hidden = false;
 
     const bounds = viewport.getBoundingClientRect();
     const point = marker.getBoundingClientRect();
-    const gutter = 8;
+    const gutter = 12;
     const left = Math.max(0, bounds.left) + gutter;
     const right = Math.min(innerWidth, bounds.left + viewport.clientWidth) - gutter;
     const top = Math.max(0, bounds.top) + gutter;
     const bottom = Math.min(innerHeight, bounds.top + viewport.clientHeight) - gutter;
-    preview.style.maxWidth = Math.max(0, right - left) + "px";
+    preview.style.maxWidth = Math.min(210, Math.max(0, right - left)) + "px";
     preview.style.maxHeight = Math.max(0, bottom - top) + "px";
     const {width, height} = preview.getBoundingClientRect();
     const beside = point.right + gutter + width <= right
       ? point.right + gutter : point.left - gutter - width;
+    const centeredTop = point.top + point.height / 2 - height / 2;
     preview.style.left = Math.max(left, Math.min(beside, right - width)) + "px";
-    preview.style.top = Math.max(top, Math.min(point.top, bottom - height)) + "px";
+    preview.style.top = Math.max(top, Math.min(centeredTop, bottom - height)) + "px";
   }
 
   function openPhoto(id) {
@@ -117,15 +179,19 @@
     marker.style.left = point.x / 10 + "%";
     marker.style.top = point.y / 6.5 + "%";
     marker.setAttribute("aria-label", `View ${photo.name}: ${photo.alt}`);
-    marker.addEventListener("pointerenter", () => showPreview(marker, photo));
-    marker.addEventListener("focus", () => showPreview(marker, photo));
-    marker.addEventListener("pointerleave", () => { preview.hidden = true; });
-    marker.addEventListener("blur", () => { preview.hidden = true; });
+    marker.addEventListener("pointerenter", () => showPreview(marker, photo, point));
+    marker.addEventListener("focus", () => showPreview(marker, photo, point));
+    marker.addEventListener("pointerleave", hidePreview);
+    marker.addEventListener("blur", hidePreview);
     marker.addEventListener("click", () => openPhoto(point.id));
+    markerById.set(point.id, marker);
     board.append(marker);
   }
   document.body.append(preview);
-  const hidePreview = () => { preview.hidden = true; };
+  function hidePreview() {
+    preview.hidden = true;
+    clearNeighbors();
+  }
   viewport.addEventListener("scroll", hidePreview, {passive: true});
   window.addEventListener("scroll", hidePreview, {passive: true});
   window.addEventListener("resize", hidePreview);
