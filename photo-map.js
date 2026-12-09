@@ -15,7 +15,7 @@
   preview.className = "map-preview";
   preview.hidden = true;
   preview.setAttribute("aria-hidden", "true");
-  const previewImage = document.createElement("img");
+  let previewImage = document.createElement("img");
   previewImage.alt = "";
   const previewTitle = document.createElement("span");
   preview.append(previewImage, previewTitle);
@@ -24,10 +24,16 @@
     if (dialog.open) return;
     const detail = detailsFor(photo);
     previewTitle.textContent = detail.caption || detail.location || sampleCaptionFor(photo);
-    previewImage.width = photo.width;
-    previewImage.height = photo.height;
-    previewImage.src = photo.file;
-    previewImage.style.aspectRatio = String(Math.max(0.875, photo.width / photo.height));
+    if (previewImage.getAttribute("src") !== photo.file) {
+      const nextImage = document.createElement("img");
+      nextImage.alt = "";
+      nextImage.width = photo.width;
+      nextImage.height = photo.height;
+      nextImage.style.aspectRatio = String(Math.max(0.875, photo.width / photo.height));
+      nextImage.src = photo.file;
+      previewImage.replaceWith(nextImage);
+      previewImage = nextImage;
+    }
     preview.hidden = false;
 
     const bounds = viewport.getBoundingClientRect();
@@ -49,11 +55,18 @@
 
   function openPhoto(id) {
     const photo = photos.get(id);
-    const image = byId("map-photo");
-    image.width = photo.width;
-    image.height = photo.height;
-    image.src = photo.file;
-    image.alt = photo.alt;
+    const oldImage = byId("map-photo");
+    if (oldImage.getAttribute("src") !== photo.file) {
+      const nextImage = document.createElement("img");
+      nextImage.id = "map-photo";
+      nextImage.width = photo.width;
+      nextImage.height = photo.height;
+      nextImage.alt = photo.alt;
+      nextImage.src = photo.file;
+      oldImage.replaceWith(nextImage);
+    } else {
+      oldImage.alt = photo.alt;
+    }
     const detail = detailsFor(photo);
     byId("map-photo-title").textContent = detail.caption || detail.location || sampleCaptionFor(photo);
     const caption = byId("map-caption");
