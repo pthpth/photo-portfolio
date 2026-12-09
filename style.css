@@ -265,11 +265,11 @@ body > .masthead {
 .map-marker:hover, .map-marker:focus-visible { z-index: 2; }
 .map-marker:hover::before, .map-marker:focus-visible::before { transform: scale(1.6); background: #ddedb7; border-color: #ddedb7; box-shadow: 0 0 0 4px #ddedb728; }
 .map-preview {
-  position: fixed; z-index: 10; pointer-events: none; width: max-content; min-width: 132px; max-width: min(220px, 45vw);
+  position: fixed; z-index: 10; pointer-events: none; width: clamp(148px, 32vw, 200px);
   border: 1px solid #6b735e; border-radius: 6px; background: #191d15; color: #edf0e6;
   overflow: hidden; box-shadow: 0 12px 32px #00000080;
 }
-.map-preview img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(170px, 28dvh); margin-inline: auto; background: #0c0e0b; border-bottom: 1px solid #2c3127; }
+.map-preview img { display: block; width: 100%; height: auto; max-height: min(200px, 30dvh); object-fit: cover; background: #0c0e0b; border-bottom: 1px solid #2c3127; }
 .map-preview span {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
   margin: .35rem .45rem; font: .68rem/1.35 var(--interface-font); overflow-wrap: anywhere;
