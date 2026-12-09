@@ -291,6 +291,9 @@ body > .masthead {
   box-shadow: 0 4px 12px #00000055;
   transition: background-color .16s ease, border-color .16s ease, color .16s ease;
 }
+.map-marker[data-label="top"] .map-marker-label { top: auto; bottom: calc(100% + 2px); }
+.map-marker[data-label="left"] .map-marker-label { left: auto; right: calc(100% + 2px); top: 50%; transform: translateY(-50%); }
+.map-marker[data-label="right"] .map-marker-label { left: calc(100% + 2px); top: 50%; transform: translateY(-50%); }
 .map-marker:hover, .map-marker:focus-visible, .map-marker.is-active { z-index: 4; }
 .map-marker:hover::before, .map-marker:focus-visible::before, .map-marker.is-active::before {
   transform: scale(1.35); background: #349be1; border-color: #fff;

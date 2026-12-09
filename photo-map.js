@@ -90,10 +90,10 @@
         }
 
         const hash = (Math.imul(r + 17, 73856093) ^ Math.imul(c + 31, 19349663)) >>> 0;
-        const jitter = ((hash % 100) / 100 - 0.5) * 2.2;
+        const jitter = ((hash % 100) / 100 - 0.5) * 1.6;
         const effectiveDist = minPinDist + jitter;
 
-        if (effectiveDist <= 9.5) {
+        if (effectiveDist <= 5.5) {
           litMask[idx] = 2;
           if (d === 0) {
             ctx.fillStyle = "#349be1";
@@ -105,7 +105,7 @@
             ctx.fillStyle = "#e2ddd5";
           }
           ctx.fillRect(x, y, cell, cell);
-        } else if (effectiveDist <= 13.0) {
+        } else if (effectiveDist <= 8.0) {
           litMask[idx] = 1;
           ctx.fillStyle = d === 0 ? "#2b5573" : "#494743";
           ctx.fillRect(x, y, cell, cell);
@@ -386,11 +386,22 @@
     if (!dialog.open) dialog.showModal();
   }
 
+  const focusX = locations.length
+    ? locations.reduce((sum, loc) => sum + (loc.lon + 180) / 360, 0) / locations.length
+    : 0.5;
+  const focusY = locations.length
+    ? locations.reduce((sum, loc) => sum + (world.latMax - loc.lat) / (world.latMax - world.latMin), 0) / locations.length
+    : 0.5;
+
   function resizeMap(next, center = false) {
     const oldWidth = board.offsetWidth;
     const oldHeight = board.offsetHeight;
-    const x = oldWidth ? (viewport.scrollLeft + viewport.clientWidth / 2) / oldWidth : 0.5;
-    const y = oldHeight ? (viewport.scrollTop + viewport.clientHeight / 2) / oldHeight : 0.5;
+    const x = scale === 1 && next > 1
+      ? focusX
+      : (oldWidth ? (viewport.scrollLeft + viewport.clientWidth / 2) / oldWidth : focusX);
+    const y = scale === 1 && next > 1
+      ? focusY
+      : (oldHeight ? (viewport.scrollTop + viewport.clientHeight / 2) / oldHeight : focusY);
     scale = Math.max(1, Math.min(3.375, next));
     board.style.setProperty("--map-size", scale * 100 + "%");
     viewport.scrollLeft = center ? 0 : x * board.offsetWidth - viewport.clientWidth / 2;
@@ -431,6 +442,7 @@
     const marker = document.createElement("button");
     marker.type = "button";
     marker.className = "map-marker";
+    marker.dataset.label = loc.labelSide || "bottom";
     marker.style.left = xPct.toFixed(3) + "%";
     marker.style.top = yPct.toFixed(3) + "%";
     marker.setAttribute("aria-label", `${loc.name}: ${loc.items.length} photos`);
